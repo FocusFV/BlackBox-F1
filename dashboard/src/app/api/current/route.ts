@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
 	try {
-		const targetUrl = process.env.NEXT_PUBLIC_LIVE_URL || "https://blackbox-f1-realtime-docker.onrender.com";
+		const targetUrl = process.env.NEXT_PUBLIC_LIVE_URL || "https://blackbox-f1-production.up.railway.app";
 		const res = await fetch(`${targetUrl}/api/current`, {
 			cache: "no-store",
 			headers: {

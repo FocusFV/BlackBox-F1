@@ -24,14 +24,14 @@ const client = z.object({
 const processEnv = {
 	NODE_ENV: process.env.NODE_ENV || "production",
 
-	API_URL: process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "https://blackbox-f1.onrender.com",
+	API_URL: process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "https://blackbox-f1-api-production.up.railway.app",
 
 	TRACKING_ID: process.env.TRACKING_ID,
 	TRACKING_URL: process.env.TRACKING_URL,
 
 	DISABLE_IFRAME: process.env.DISABLE_IFRAME,
 
-	NEXT_PUBLIC_LIVE_URL: process.env.NEXT_PUBLIC_LIVE_URL || "https://blackbox-f1-realtime-docker.onrender.com",
+	NEXT_PUBLIC_LIVE_URL: process.env.NEXT_PUBLIC_LIVE_URL || "https://blackbox-f1-production.up.railway.app",
 	NEXT_PUBLIC_SIMULATION_TOKEN: process.env.NEXT_PUBLIC_SIMULATION_TOKEN || "sim_sec_e8d2c4b7a1f930_pitwall2026",
 	NEXT_PUBLIC_ADS_ENABLED: process.env.NEXT_PUBLIC_ADS_ENABLED,
 	NEXT_PUBLIC_ADSENSE_CLIENT_ID: process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID,

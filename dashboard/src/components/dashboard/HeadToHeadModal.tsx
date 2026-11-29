@@ -82,7 +82,7 @@ export function HeadToHeadModal({
 		if (!hasTiming) {
 			let isMounted = true;
 			const hydrate = async () => {
-				const urls = ["/api/current", "https://blackbox-f1-realtime-docker.onrender.com/api/current"];
+				const urls = ["/api/current", "https://blackbox-f1-production.up.railway.app/api/current"];
 				for (const u of urls) {
 					try {
 						const res = await fetch(u);

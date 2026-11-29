@@ -292,7 +292,7 @@ export default function StreamsPage() {
 			}
 
 			try {
-				const liveUrl = process.env.NEXT_PUBLIC_LIVE_URL || "https://blackbox-f1-realtime-docker.onrender.com";
+				const liveUrl = process.env.NEXT_PUBLIC_LIVE_URL || "https://blackbox-f1-production.up.railway.app";
 				const res = await fetch(`${liveUrl}/api/current`, { cache: "no-store" });
 				if (!res.ok) return;
 				const data = await res.json();
