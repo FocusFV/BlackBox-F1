@@ -31,11 +31,14 @@ pub async fn drivers(State(ctx): State<Arc<Context>>) -> impl IntoResponse {
                 ))
             }
         },
-        Err(e) => Err((
-            StatusCode::INTERNAL_SERVER_ERROR,
-            axum::Json(serde_json::json!({
-                "error": format!("Failed to get current state: {}", e),
-            })),
-        )),
+        Err(e) => {
+            error!(?e, "failed to get current state for drivers");
+            Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(serde_json::json!({
+                    "error": "Failed to get current state",
+                })),
+            ))
+        }
     }
 }

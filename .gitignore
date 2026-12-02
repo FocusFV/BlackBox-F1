@@ -3,6 +3,9 @@
 
 # creds
 .env
+.env.*
+!.env.example
+!dashboard/.env.example
 compose.env
 
 # compiled

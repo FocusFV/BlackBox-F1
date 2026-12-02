@@ -80,7 +80,7 @@ export async function GET(request: Request) {
 						vr?.publishedTimeText?.simpleText ||
 						"";
 
-					if (id && title && !allVideos.some((v) => v.id === id)) {
+					if (id && /^[A-Za-z0-9_-]{11}$/.test(id) && title && !allVideos.some((v) => v.id === id)) {
 						allVideos.push({
 							id,
 							title,
@@ -107,7 +107,7 @@ export async function GET(request: Request) {
 			const id = b.match(/<yt:videoId>(.*?)<\/yt:videoId>/)?.[1];
 			const title = b.match(/<title>(.*?)<\/title>/)?.[1]?.replace(/&amp;/g, "&");
 			const published = b.match(/<published>(.*?)<\/published>/)?.[1] || "";
-			if (id && title && !allVideos.some((v) => v.id === id)) {
+			if (id && /^[A-Za-z0-9_-]{11}$/.test(id) && title && !allVideos.some((v) => v.id === id)) {
 				allVideos.push({
 					id,
 					title,

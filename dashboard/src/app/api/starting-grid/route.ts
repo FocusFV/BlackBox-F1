@@ -6,8 +6,11 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
 	try {
 		const { searchParams } = new URL(req.url);
-		const meetingKeyParam = searchParams.get("meeting_key");
-		const gpNameParam = searchParams.get("gp_name");
+		const meetingKeyParam = searchParams.get("meeting_key")?.trim();
+		const gpNameParam = searchParams.get("gp_name")?.trim().slice(0, 80);
+		if (meetingKeyParam && meetingKeyParam !== "latest" && !/^\d{1,6}$/.test(meetingKeyParam)) {
+			return NextResponse.json({ available: false, error: "Parámetro meeting_key inválido" }, { status: 400 });
+		}
 		const meetingKey = meetingKeyParam || "latest";
 
 		let resolvedMeetingKey = meetingKey;
@@ -166,8 +169,9 @@ export async function GET(req: Request) {
 			message: "Grilla oficial en proceso de homologación por los comisarios de la FIA",
 		});
 	} catch (err: any) {
+		console.error("[API Starting Grid] Unexpected error:", err);
 		return NextResponse.json(
-			{ available: false, error: err?.message },
+			{ available: false, error: "Error interno al obtener la grilla de salida" },
 			{ status: 500 }
 		);
 	}

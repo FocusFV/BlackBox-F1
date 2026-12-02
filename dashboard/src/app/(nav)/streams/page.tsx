@@ -151,9 +151,10 @@ export default function StreamsPage() {
 			// { label: "Servidor 6 (Respaldo)", token: "aHR0cHM6Ly9sYTE4aGQuc3Uvdml2by9jYW5hbGVzLnBocD9zdHJlYW09Zm94c3BvcnRz" },
 		],
 		DISNEY: [
-			// [TEMPORAL] Race Hub movido desde GENERAL mientras se deshabilitan los servidores anteriores
-			{ label: "Race Hub", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5NQ==" },
+			{ label: "Servidor 1 (Disney+)", token: "aHR0cHM6Ly9zdHJlYW14aGQxLmNvbS9saXZlMS5waHA/c3RyZWFtPWRpc25leTE2" },
+			{ label: "Race Hub", token: "aHR0cHM6Ly9zdHJlYW14aGQxLmNvbS9saXZlMS5waHA/c3RyZWFtPWRpc25leTE3" },
 			// [TEMPORAL] Deshabilitados temporalmente
+			// { label: "Race Hub (Anterior)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5NQ==" },
 			// { label: "Servidor 1 (StreamXHD .sbs)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5NA==" },
 			// { label: "Servidor 2 (StreamXHD .st)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc3QvbGl2ZTEucGhwP3N0cmVhbT1kaXNuZXk0" },
 			// { label: "Servidor 3 (StreamXHD .click)", token: "aHR0cHM6Ly9zdHJlYW14aGQuY2xpY2svbGl2ZTEucGhwP3N0cmVhbT1kaXNuZXk0" },
@@ -174,8 +175,9 @@ export default function StreamsPage() {
 			// { label: "Servidor 2 (DaddyLive F1)", token: "aHR0cHM6Ly90aGVkYWRkeS5way9zdHJlYW0vc3RyZWFtLTc4Ny5waHA=" },
 		],
 		COLAPINTO: [
-			{ label: "Servidor 1 (StreamXHD .sbs)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5Ng==" },
+			{ label: "Servidor 1 (StreamXHD1)", token: "aHR0cHM6Ly9zdHJlYW14aGQxLmNvbS9saXZlMS5waHA/c3RyZWFtPWRpc25leTE5" },
 			// [TEMPORAL] Deshabilitados temporalmente
+			// { label: "Servidor 1 (StreamXHD .sbs)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5Ng==" },
 			// { label: "Servidor 2 (StreamXHD .st)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc3QvbGl2ZTEucGhwP3N0cmVhbT1kaXNuZXk2" },
 			// { label: "Servidor 3 (StreamXHD .click)", token: "aHR0cHM6Ly9zdHJlYW14aGQuY2xpY2svbGl2ZTEucGhwP3N0cmVhbT1kaXNuZXk2" },
 		],
@@ -426,6 +428,8 @@ export default function StreamsPage() {
 	}, [trackStatus, sessions, sessionInfo, isBackendSessionLive, backendSessionTitle]);
 
 	const handleLockClick = () => {
+		// Bypass manual de 3 clics habilitado únicamente en desarrollo local
+		if (process.env.NODE_ENV !== "development") return;
 		if (isUnlocking || isLive || bypass) return;
 
 		clickCountRef.current += 1;
@@ -817,6 +821,8 @@ export default function StreamsPage() {
 											src={currentSource?.url}
 											title="F1 Live Stream"
 											className="w-full h-full border-0 relative z-20"
+											referrerPolicy="no-referrer"
+											sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
 											allowFullScreen
 											allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
 											onLoad={() => {

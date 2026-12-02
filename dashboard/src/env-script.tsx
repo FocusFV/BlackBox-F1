@@ -17,7 +17,7 @@ export default function EnvScript() {
 	const env = getPublicEnv();
 
 	const innerHTML = {
-		__html: `window['${PUBLIC_ENV_KEY}'] = ${JSON.stringify(env)}`,
+		__html: `window['${PUBLIC_ENV_KEY}'] = ${JSON.stringify(env).replace(/</g, "\\u003c")}`,
 	};
 
 	return <Script id="public-env" strategy={"beforeInteractive"} dangerouslySetInnerHTML={innerHTML} />;

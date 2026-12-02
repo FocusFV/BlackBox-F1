@@ -11,11 +11,15 @@ export async function GET(request: Request) {
 	const shouldHit = searchParams.get("hit") === "1";
 	const now = Date.now();
 
-	// Solo consultamos el servicio si es una nueva visita única o pasaron más de 60s
-	if (shouldHit || now - lastUpdate > 60000) {
+	// Enfriamiento mínimo de 3s en ?hit=1 para evitar ráfagas hacia visitorbadge.io
+	const canHit = shouldHit && now - lastUpdate > 3000;
+	if (canHit || now - lastUpdate > 60000) {
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), 5000);
 		try {
 			const res = await fetch("https://api.visitorbadge.io/api/visitors?path=FocusFV.Blackbox-F1", {
 				cache: "no-store",
+				signal: controller.signal,
 			});
 
 			if (res.ok) {
@@ -31,6 +35,8 @@ export async function GET(request: Request) {
 			}
 		} catch (error) {
 			console.error("Error obteniendo contador de espectadores:", error);
+		} finally {
+			clearTimeout(timeoutId);
 		}
 	}
 

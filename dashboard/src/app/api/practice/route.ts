@@ -51,11 +51,27 @@ async function fetchOpenF1(url: string, retries: number = 2): Promise<Response |
 	return null;
 }
 
+const VALID_SESSIONS = new Set(["FP1", "FP2", "FP3", "QUALY", "RACE", "SPRINT", "SQ"]);
+
 export async function GET(request: Request) {
 	const { searchParams } = new URL(request.url);
-	const sessionName = searchParams.get("session") || "FP1"; // "FP1" | "FP2" | "FP3" | "QUALY" | "RACE" | "SPRINT" | "SQ"
-	const meetingKey = searchParams.get("meeting_key") || "latest";
-	const raceDate = searchParams.get("date") || new Date().toISOString().split("T")[0];
+	const rawSession = (searchParams.get("session") || "FP1").toUpperCase();
+	const rawMeetingKey = (searchParams.get("meeting_key") || "latest").trim();
+	const rawDate = (searchParams.get("date") || new Date().toISOString().split("T")[0]).trim();
+
+	if (!VALID_SESSIONS.has(rawSession)) {
+		return NextResponse.json({ error: "Sesión inválida" }, { status: 400, headers: NO_STORE_HEADERS });
+	}
+	if (rawMeetingKey !== "latest" && !/^\d{1,6}$/.test(rawMeetingKey)) {
+		return NextResponse.json({ error: "Parámetro meeting_key inválido" }, { status: 400, headers: NO_STORE_HEADERS });
+	}
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+		return NextResponse.json({ error: "Parámetro date inválido" }, { status: 400, headers: NO_STORE_HEADERS });
+	}
+
+	const sessionName = rawSession;
+	const meetingKey = rawMeetingKey;
+	const raceDate = rawDate;
 
 	const cacheKey = `${meetingKey}_${raceDate}_${sessionName}`;
 
@@ -330,7 +346,7 @@ export async function GET(request: Request) {
 		return { status: 200, body: payload };
 	} catch (error: any) {
 		console.error("Error en API practice/session:", error);
-		return { status: 500, body: { error: error.message } };
+		return { status: 500, body: { error: "Error interno al obtener resultados de la sesión" } };
 	}
 	})();
 

@@ -4,12 +4,13 @@ use anyhow::Error;
 use axum::{
     Json,
     Router,
+    http::{HeaderValue, Method},
     routing::get,
 };
 use serde::Serialize;
 
 use tokio::net::TcpListener;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tracing::info;
 
 use shared::tracing_subscriber;
@@ -52,5 +53,27 @@ async fn main() -> Result<(), Error> {
 }
 
 pub fn cors_layer() -> Result<CorsLayer, anyhow::Error> {
-    Ok(CorsLayer::permissive())
+    let mut origins: Vec<HeaderValue> = vec![
+        HeaderValue::from_static("https://blackboxf1.com"),
+        HeaderValue::from_static("https://www.blackboxf1.com"),
+        HeaderValue::from_static("https://blackboxf1.fvillalba4423.workers.dev"),
+        HeaderValue::from_static("http://localhost:3000"),
+        HeaderValue::from_static("http://127.0.0.1:3000"),
+    ];
+
+    if let Ok(extra) = env::var("ALLOWED_ORIGINS") {
+        for raw in extra.split(',') {
+            let trimmed = raw.trim();
+            if !trimmed.is_empty() {
+                if let Ok(val) = HeaderValue::from_str(trimmed) {
+                    origins.push(val);
+                }
+            }
+        }
+    }
+
+    Ok(CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_methods([Method::GET, Method::OPTIONS])
+        .allow_headers(Any))
 }

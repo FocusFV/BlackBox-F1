@@ -48,16 +48,21 @@ pub async fn get_live_insights(Query(params): Query<InsightsParams>) -> impl Int
 async fn raspando_google_news(gp_keyword: String) -> anyhow::Result<Vec<PressNote>> {
     // Traducimos términos comunes para asegurar noticias en castellano de ese circuito
     let search_term = match gp_keyword.to_lowercase().as_str() {
-        "spanish" | "barcelona" => "F1+España+Barcelona",
-        "austrian" | "spielberg" => "F1+Austria+Red+Bull+Ring",
-        "british" | "silverstone" => "F1+Silverstone+Gran+Bretaña",
-        other => &format!("F1+{}", other.replace(" ", "+"))
+        "spanish" | "barcelona" => "F1 España Barcelona".to_string(),
+        "austrian" | "spielberg" => "F1 Austria Red Bull Ring".to_string(),
+        "british" | "silverstone" => "F1 Silverstone Gran Bretaña".to_string(),
+        other => format!("F1 {}", other.chars().take(60).collect::<String>()),
     };
 
-    // Google News RSS en español: devuelve un XML plano que se parsea al toque con selectores de etiquetas
-    let url = format!("https://news.google.com/rss/search?q={}&hl=es-419&gl=AR&ceid=AR:es-419", search_term);
-    
-    let client = reqwest::Client::new();
+    // Google News RSS en español con encoding seguro del parámetro q
+    let url = format!(
+        "https://news.google.com/rss/search?q={}&hl=es-419&gl=AR&ceid=AR:es-419",
+        urlencoding::encode(&search_term)
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(8))
+        .build()?;
     let content = client
         .get(&url)
         .header(USER_AGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
