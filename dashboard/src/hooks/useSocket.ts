@@ -13,14 +13,19 @@ export const useSocket = ({ handleInitial, handleUpdate }: Props) => {
 	const [connected, setConnected] = useState<boolean>(false);
 
 	useEffect(() => {
-		// 🛡️ Si la simulación FIA está activa o hay token en URL, aislamos completamente la app del backend remoto
-		// para evitar que datos remotos o radios pasados (ej: HAM) pisen la simulación en curso.
-		const secretToken = process.env.NEXT_PUBLIC_SIMULATION_TOKEN || "sim_sec_e8d2c4b7a1f930_pitwall2026";
-		const searchParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+		// 🛡️ El modo simulación/test está habilitado únicamente en desarrollo local
+		const isDev = process.env.NODE_ENV === "development";
+		const secretToken = isDev ? (process.env.NEXT_PUBLIC_SIMULATION_TOKEN || "") : "";
+		const searchParams = isDev && typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
 		const hasSimToken = Boolean(
-			searchParams && (searchParams.get("test_mode") === secretToken || searchParams.get("token") === secretToken)
+			isDev &&
+			secretToken &&
+			secretToken.length >= 16 &&
+			searchParams &&
+			(searchParams.get("test_mode") === secretToken || searchParams.get("token") === secretToken)
 		);
 		const isSimActive =
+			isDev &&
 			typeof window !== "undefined" &&
 			(sessionStorage.getItem("f1_pitwall_sim") === "active" || hasSimToken);
 

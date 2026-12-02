@@ -34,9 +34,16 @@ export default function SecretSimulationHUD() {
 	useEffect(() => {
 		if (typeof window === "undefined") return;
 
+		// 🔒 En producción no existe token ni se permite activar modo test desde el cliente
+		if (process.env.NODE_ENV !== "development") {
+			sessionStorage.removeItem("f1_pitwall_sim");
+			setIsActive(false);
+			return;
+		}
+
 		const params = new URLSearchParams(window.location.search);
 		const testParam = params.get("test_mode") || params.get("token");
-		const secretToken = process.env.NEXT_PUBLIC_SIMULATION_TOKEN || "sim_sec_e8d2c4b7a1f930_pitwall2026";
+		const secretToken = process.env.NEXT_PUBLIC_SIMULATION_TOKEN || "";
 
 		// 🛡️ Activar ÚNICAMENTE si coincide exactamente con el token largo
 		const isAuthorized = Boolean(

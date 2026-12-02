@@ -126,84 +126,24 @@ export default function StreamsPage() {
 	const pinnedSidebar = useSidebarStore((state) => state.pinned);
 	const toggleSidebar = useSidebarStore((state) => state.toggle);
 
-	// 🏎️ PARRILLA PROTEGIDA CON ENCRIPTACIÓN DE SERVIDORES Y DE RESPALDO
 	interface StreamSource {
 		label: string;
 		url: string;
 	}
 
-	const _d = (s: string) => {
-		try {
-			return typeof atob !== "undefined" ? atob(s) : Buffer.from(s, "base64").toString("utf-8");
-		} catch {
-			return "";
-		}
-	};
+	type StreamChannelKey =
+		| "FOX"
+		| "DISNEY"
+		| "DAZN"
+		| "F1TV"
+		| "COLAPINTO"
+		| "GENERAL"
+		| "SPORTV";
 
-	const STREAMS_CONFIG_RAW: Record<string, { label: string; token: string }[]> = {
-		FOX: [
-			{ label: "Servidor 1 (StreamXHD .sbs)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09Zm94MWFy" },
-			// [TEMPORAL] Deshabilitados temporalmente
-			// { label: "Servidor 2 (StreamXHD .st)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc3QvbGl2ZTEucGhwP3N0cmVhbT1mb3gxYXI=" },
-			// { label: "Servidor 3 (StreamXHD .click)", token: "aHR0cHM6Ly9zdHJlYW14aGQuY2xpY2svbGl2ZTEucGhwP3N0cmVhbT1mb3gxYXI=" },
-			// { label: "Servidor 4 (StreamTP)", token: "aHR0cHM6Ly9zdHJlYW10cDk5YS5zYnMvZ2xvYmFsMS5waHA/c3RyZWFtPWZveDFhcg==" },
-			{ label: "Servidor 2 (DaddyLive)", token: "aHR0cHM6Ly90aGVkYWRkeS5way9zdHJlYW0vc3RyZWFtLTc4Ny5waHA=" },
-			// { label: "Servidor 6 (Respaldo)", token: "aHR0cHM6Ly9sYTE4aGQuc3Uvdml2by9jYW5hbGVzLnBocD9zdHJlYW09Zm94c3BvcnRz" },
-		],
-		DISNEY: [
-			{ label: "Servidor 1 (Disney+)", token: "aHR0cHM6Ly9zdHJlYW14aGQxLmNvbS9saXZlMS5waHA/c3RyZWFtPWRpc25leTE2" },
-			{ label: "Race Hub", token: "aHR0cHM6Ly9zdHJlYW14aGQxLmNvbS9saXZlMS5waHA/c3RyZWFtPWRpc25leTE3" },
-			// [TEMPORAL] Deshabilitados temporalmente
-			// { label: "Race Hub (Anterior)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5NQ==" },
-			// { label: "Servidor 1 (StreamXHD .sbs)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5NA==" },
-			// { label: "Servidor 2 (StreamXHD .st)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc3QvbGl2ZTEucGhwP3N0cmVhbT1kaXNuZXk0" },
-			// { label: "Servidor 3 (StreamXHD .click)", token: "aHR0cHM6Ly9zdHJlYW14aGQuY2xpY2svbGl2ZTEucGhwP3N0cmVhbT1kaXNuZXk0" },
-			// { label: "Servidor 4 (StreamTP)", token: "aHR0cHM6Ly9zdHJlYW10cDk5YS5zYnMvZ2xvYmFsMS5waHA/c3RyZWFtPWRpc25leTg=" },
-			// { label: "Servidor 5 (DaddyLive)", token: "aHR0cHM6Ly9kYWRkeWxpdmUubW92L3BsYXllci9lbWJlZC5waHA/aWQ9ZDM0Yjg=" },
-		],
-		DAZN: [
-			{ label: "Servidor 1 (StreamXHD .sbs)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGF6bmYx" },
-			// [TEMPORAL] Deshabilitados temporalmente
-			// { label: "Servidor 2 (StreamXHD .st)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc3QvbGl2ZTEucGhwP3N0cmVhbT1kYXpuZjE=" },
-			// { label: "Servidor 3 (StreamXHD .click)", token: "aHR0cHM6Ly9zdHJlYW14aGQuY2xpY2svbGl2ZTEucGhwP3N0cmVhbT1kYXpuZjE=" },
-			// { label: "Servidor 4 (StreamTP)", token: "aHR0cHM6Ly9zdHJlYW10cDk5YS5zYnMvZ2xvYmFsMS5waHA/c3RyZWFtPWRhem5mMQ==" },
-			// { label: "Servidor 5 (Respaldo)", token: "aHR0cHM6Ly9zdHJlYW10cDk5YS5zYnMvZ2xvYmFsMS5waHA/Y2hhbm5lbD1kYXpuZjE=" },
-		],
-		F1TV: [
-			{ label: "Servidor 1 (F1 Oficial HD 1080p)", token: "aHR0cHM6Ly93ZWVsbHoubGl2ZS9iZXRhP3N0cmVhbT1nZWJkYWNlZmdmYWNpZWVl" },
-			// [TEMPORAL] Deshabilitado temporalmente
-			// { label: "Servidor 2 (DaddyLive F1)", token: "aHR0cHM6Ly90aGVkYWRkeS5way9zdHJlYW0vc3RyZWFtLTc4Ny5waHA=" },
-		],
-		COLAPINTO: [
-			{ label: "Servidor 1 (StreamXHD1)", token: "aHR0cHM6Ly9zdHJlYW14aGQxLmNvbS9saXZlMS5waHA/c3RyZWFtPWRpc25leTE5" },
-			// [TEMPORAL] Deshabilitados temporalmente
-			// { label: "Servidor 1 (StreamXHD .sbs)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5Ng==" },
-			// { label: "Servidor 2 (StreamXHD .st)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc3QvbGl2ZTEucGhwP3N0cmVhbT1kaXNuZXk2" },
-			// { label: "Servidor 3 (StreamXHD .click)", token: "aHR0cHM6Ly9zdHJlYW14aGQuY2xpY2svbGl2ZTEucGhwP3N0cmVhbT1kaXNuZXk2" },
-		],
-		GENERAL: [
-			// [TEMPORAL] Deshabilitados / movido temporalmente
-			// { label: "ESPN 2", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZXNwbjI=" },
-			// { label: "Race Hub", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5NQ==" },
-			{ label: "Cámara On Board", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09ZGlzbmV5OA==" },
-		],
-		SPORTV: [
-			{ label: "Servidor 1 (StreamXHD .sbs)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc2JzL2xpdmUxLnBocD9zdHJlYW09c3BvcnR0dmJyMw==" },
-			// [TEMPORAL] Deshabilitados temporalmente
-			// { label: "Servidor 2 (StreamXHD .st)", token: "aHR0cHM6Ly9zdHJlYW14aGQuc3QvbGl2ZTEucGhwP3N0cmVhbT1zcG9ydHR2YnIz" },
-			// { label: "Servidor 3 (StreamXHD .click)", token: "aHR0cHM6Ly9zdHJlYW14aGQuY2xpY2svbGl2ZTEucGhwP3N0cmVhbT1zcG9ydHR2YnIz" },
-		],
-	};
+	const [channels, setChannels] = useState<Partial<Record<StreamChannelKey, StreamSource[]>>>({});
+	const [streamsLoading, setStreamsLoading] = useState<boolean>(false);
 
-	const STREAMS_CONFIG: Record<string, StreamSource[]> = Object.fromEntries(
-		Object.entries(STREAMS_CONFIG_RAW).map(([key, sources]) => [
-			key,
-			sources.map((s) => ({ label: s.label, url: _d(s.token) })),
-		])
-	);
-
-	const [activeTab, setActiveTab] =
-		useState<keyof typeof STREAMS_CONFIG>("FOX");
+	const [activeTab, setActiveTab] = useState<StreamChannelKey>("FOX");
 	const [serverIndex, setServerIndex] = useState<number>(0);
 	const [switchNotice, setSwitchNotice] = useState<string | null>(null);
 	const [iframeLoaded, setIframeLoaded] = useState<boolean>(false);
@@ -211,7 +151,7 @@ export default function StreamsPage() {
 	const failoverTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
 	const handleNextServer = (isAuto = false) => {
-		const sources = STREAMS_CONFIG[activeTab] || [];
+		const sources = channels[activeTab] || [];
 		if (sources.length <= 1) return;
 
 		const nextIdx = (serverIndex + 1) % sources.length;
@@ -225,7 +165,7 @@ export default function StreamsPage() {
 		triggerHaptic("medium");
 	};
 
-	const handleTabSelect = (tab: keyof typeof STREAMS_CONFIG) => {
+	const handleTabSelect = (tab: StreamChannelKey) => {
 		setActiveTab(tab);
 		setServerIndex(0);
 		setIframeLoaded(false);
@@ -241,7 +181,7 @@ export default function StreamsPage() {
 
 		if (!autoFailoverEnabled) return;
 
-		const sources = STREAMS_CONFIG[activeTab] || [];
+		const sources = channels[activeTab] || [];
 		// Si quedan espejos por probar antes de agotar la lista
 		if (serverIndex < sources.length - 1) {
 			failoverTimeoutRef.current = setTimeout(() => {
@@ -264,7 +204,7 @@ export default function StreamsPage() {
 				clearTimeout(failoverTimeoutRef.current);
 			}
 		};
-	}, [serverIndex, activeTab, autoFailoverEnabled]);
+	}, [serverIndex, activeTab, autoFailoverEnabled, channels]);
 
 	const trackStatus = useDataStore((state) => state.state?.TrackStatus?.Status);
 	const sessionInfo = useDataStore((state) => state.state?.SessionInfo);
@@ -284,7 +224,8 @@ export default function StreamsPage() {
 	useEffect(() => {
 		let isMounted = true;
 		const checkBackendLive = async () => {
-			const isSimActive = typeof window !== "undefined" && (sessionStorage.getItem("f1_pitwall_sim") === "active" || simulator.getActive());
+			const isDev = process.env.NODE_ENV === "development";
+			const isSimActive = isDev && typeof window !== "undefined" && (sessionStorage.getItem("f1_pitwall_sim") === "active" || simulator.getActive());
 			if (isSimActive) {
 				if (isMounted) {
 					setIsBackendSessionLive(true);
@@ -335,11 +276,11 @@ export default function StreamsPage() {
 		isUnlockingRef.current = isUnlocking;
 	}, [isLive, bypass, isUnlocking]);
 
-	// Cargar cronograma del fin de semana y verificar modo simulación o token
+	// Cargar cronograma del fin de semana (el modo test/bypass solo aplica en desarrollo local)
 	useEffect(() => {
-		if (typeof window !== "undefined") {
+		if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
 			const params = new URLSearchParams(window.location.search);
-			const secretToken = process.env.NEXT_PUBLIC_SIMULATION_TOKEN || "sim_sec_e8d2c4b7a1f930_pitwall2026";
+			const secretToken = process.env.NEXT_PUBLIC_SIMULATION_TOKEN || "";
 			const isTokenMatch = Boolean(secretToken && secretToken.length >= 16 && params.get("test_mode") === secretToken);
 			const isSimActive = sessionStorage.getItem("f1_pitwall_sim") === "active" || simulator.getActive();
 
@@ -363,6 +304,48 @@ export default function StreamsPage() {
 		};
 	}, []);
 
+	// 📡 Solicitar las URLs de streams al servidor únicamente cuando el candado esté abierto
+	useEffect(() => {
+		if (!isLive && !bypass) {
+			setChannels({});
+			return;
+		}
+
+		let isMounted = true;
+		const controller = new AbortController();
+		setStreamsLoading(true);
+
+		const isDevBypass = process.env.NODE_ENV === "development" && bypass;
+		const endpoint = isDevBypass ? "/api/streams?dev_bypass=1" : "/api/streams";
+
+		fetch(endpoint, { cache: "no-store", signal: controller.signal })
+			.then(async (res) => {
+				if (!res.ok) return null;
+				return res.json();
+			})
+			.then((data) => {
+				if (!isMounted) return;
+				if (data?.unlocked && data?.channels) {
+					setChannels(data.channels);
+				} else {
+					setChannels({});
+				}
+			})
+			.catch((err) => {
+				if (!controller.signal.aborted) {
+					console.warn("[Streams] Error obteniendo canales del servidor:", err);
+				}
+			})
+			.finally(() => {
+				if (isMounted) setStreamsLoading(false);
+			});
+
+		return () => {
+			isMounted = false;
+			controller.abort();
+		};
+	}, [isLive, bypass]);
+
 	// Evaluar cada 1 segundo para cuenta regresiva 100% fluida y apertura automática
 	useEffect(() => {
 		const updateStatus = () => {
@@ -375,10 +358,11 @@ export default function StreamsPage() {
 				isBackendSessionLive
 			);
 
-			const isSimActive = typeof window !== "undefined" && (
+			const isDev = process.env.NODE_ENV === "development";
+			const isSimActive = isDev && typeof window !== "undefined" && (
 				sessionStorage.getItem("f1_pitwall_sim") === "active" || simulator.getActive()
 			);
-			const shouldBeLive = status.isLiveWindow || isTelemetryActive || isBackendSessionLive || isSimActive || bypass;
+			const shouldBeLive = status.isLiveWindow || isTelemetryActive || isBackendSessionLive || isSimActive || (isDev && bypass);
 
 			if (shouldBeLive) {
 				const displayTitle = isSimActive
@@ -745,7 +729,7 @@ export default function StreamsPage() {
 
 						{/* SELECTOR DE SERVIDORES Y AVISO DE CONMUTACIÓN */}
 						{(() => {
-							const sources = STREAMS_CONFIG[activeTab] || [];
+							const sources = channels[activeTab] || [];
 							const currentSource = sources[serverIndex] || sources[0];
 
 							return (
@@ -804,11 +788,13 @@ export default function StreamsPage() {
 
 									{/* REPRODUCTOR DE STREAM SELECCIONADO */}
 									<div onContextMenu={(e) => e.preventDefault()} className="w-full aspect-video rounded-2xl overflow-hidden border border-zinc-900 bg-black shadow-2xl relative select-none">
-										{!iframeLoaded && (
+										{(!iframeLoaded || streamsLoading || !currentSource?.url) && (
 											<div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 text-zinc-400 z-10 pointer-events-none gap-2">
 												<div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
 												<p className="text-[11px] font-mono font-bold text-zinc-300 uppercase tracking-widest">
-													{t("streams_page.connecting_with", "Conectando con")} {currentSource?.label}...
+													{currentSource?.label
+														? `${t("streams_page.connecting_with", "Conectando con")} ${currentSource.label}...`
+														: t("streams_page.syncing_signal", "Sincronizando señal en vivo")}
 												</p>
 												<p className="text-[9px] text-zinc-500">
 													{t("streams_page.auto_switch_active", "Conmutación automática de respaldo activa (7.5s)")}
@@ -816,25 +802,27 @@ export default function StreamsPage() {
 											</div>
 										)}
 
-										<iframe
-											key={currentSource?.url}
-											src={currentSource?.url}
-											title="F1 Live Stream"
-											className="w-full h-full border-0 relative z-20"
-											referrerPolicy="no-referrer"
-											sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
-											allowFullScreen
-											allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-											onLoad={() => {
-												setIframeLoaded(true);
-												if (failoverTimeoutRef.current) {
-													clearTimeout(failoverTimeoutRef.current);
-												}
-											}}
-											onError={() => {
-												handleNextServer(true);
-											}}
-										/>
+										{currentSource?.url && (
+											<iframe
+												key={currentSource.url}
+												src={currentSource.url}
+												title="F1 Live Stream"
+												className="w-full h-full border-0 relative z-20"
+												referrerPolicy="no-referrer"
+												sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+												allowFullScreen
+												allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+												onLoad={() => {
+													setIframeLoaded(true);
+													if (failoverTimeoutRef.current) {
+														clearTimeout(failoverTimeoutRef.current);
+													}
+												}}
+												onError={() => {
+													handleNextServer(true);
+												}}
+											/>
+										)}
 									</div>
 								</>
 							);

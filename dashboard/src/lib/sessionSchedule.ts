@@ -24,6 +24,52 @@ export function parseDateToMs(dateStr?: string, timeStr?: string): number | null
 	return isNaN(timestamp) ? null : timestamp;
 }
 
+function extractSessionsFromRaces(races: any[], now: number = Date.now()): ScheduleSession[] {
+	for (const race of races) {
+		const raceStart = parseDateToMs(race.date, race.time);
+		if (!raceStart) continue;
+
+		const raceEnd = raceStart + 3.5 * 3600 * 1000; // ~3h30m de carrera (con margen de bandera roja y lluvia)
+
+		// Si el fin de semana está en curso o es el próximo
+		if (raceEnd >= now - 12 * 3600 * 1000) {
+			const sessions: ScheduleSession[] = [];
+
+			const sessionDefs = [
+				{ key: "FirstPractice", name: "Práctica 1", dur: 2 },
+				{ key: "SecondPractice", name: "Práctica 2", dur: 2 },
+				{ key: "ThirdPractice", name: "Práctica 3", dur: 2 },
+				{ key: "SprintQualifying", name: "Sprint Shootout", dur: 2 },
+				{ key: "Sprint", name: "Carrera Sprint", dur: 2 },
+				{ key: "Qualifying", name: "Clasificación", dur: 3 },
+			];
+
+			for (const def of sessionDefs) {
+				if (race[def.key]) {
+					const start = parseDateToMs(race[def.key].date, race[def.key].time);
+					if (start) {
+						sessions.push({
+							name: def.name,
+							start,
+							end: start + def.dur * 3600 * 1000,
+						});
+					}
+				}
+			}
+
+			sessions.push({
+				name: "Gran Premio (Carrera)",
+				start: raceStart,
+				end: raceEnd,
+			});
+
+			sessions.sort((a, b) => a.start - b.start);
+			return sessions;
+		}
+	}
+	return [];
+}
+
 // 📡 Obtiene todas las sesiones del fin de semana actual/próximo
 export async function getUpcomingSessions(): Promise<ScheduleSession[]> {
 	try {
@@ -58,58 +104,15 @@ export async function getUpcomingSessions(): Promise<ScheduleSession[]> {
 		if (ergastRes && ergastRes.ok) {
 			const data = await ergastRes.json();
 			const races = data?.MRData?.RaceTable?.Races || [];
-			const now = Date.now();
-
-			// Buscamos la carrera que aún no haya terminado (o la más cercana)
-			for (const race of races) {
-				const raceStart = parseDateToMs(race.date, race.time);
-				if (!raceStart) continue;
-
-				const raceEnd = raceStart + 3.5 * 3600 * 1000; // ~3h30m de carrera (con margen de bandera roja y lluvia)
-
-				// Si el fin de semana está en curso o es el próximo
-				if (raceEnd >= now - 12 * 3600 * 1000) {
-					const sessions: ScheduleSession[] = [];
-
-					const sessionDefs = [
-						{ key: "FirstPractice", name: "Práctica 1", dur: 2 },
-						{ key: "SecondPractice", name: "Práctica 2", dur: 2 },
-						{ key: "ThirdPractice", name: "Práctica 3", dur: 2 },
-						{ key: "SprintQualifying", name: "Sprint Shootout", dur: 2 },
-						{ key: "Sprint", name: "Carrera Sprint", dur: 2 },
-						{ key: "Qualifying", name: "Clasificación", dur: 3 }, // 3 horas para tolerar banderas rojas o lluvia intensa
-					];
-
-					for (const def of sessionDefs) {
-						if (race[def.key]) {
-							const start = parseDateToMs(race[def.key].date, race[def.key].time);
-							if (start) {
-								sessions.push({
-									name: def.name,
-									start,
-									end: start + def.dur * 3600 * 1000,
-								});
-							}
-						}
-					}
-
-					// Carrera principal
-					sessions.push({
-						name: "Gran Premio (Carrera)",
-						start: raceStart,
-						end: raceEnd,
-					});
-
-					sessions.sort((a, b) => a.start - b.start);
-					return sessions;
-				}
-			}
+			const parsed = extractSessionsFromRaces(races);
+			if (parsed.length > 0) return parsed;
 		}
 	} catch (e) {
 		console.error("Error obteniendo calendario de sesiones:", e);
 	}
 
-	return [];
+	// 3. Fallback local desde calendar2026.json si las APIs externas no responden
+	return extractSessionsFromRaces(calendar2026 as any[]);
 }
 
 // ⏱️ Evalúa si en este instante hay alguna sesión activa o cuál es la próxima
