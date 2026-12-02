@@ -171,20 +171,7 @@ export default function SessionInfo() {
 	const initialNextSession = getNextCalendarSessionSync();
 	const [nextGpName, setNextGpName] = useState(() => translateGpName(initialNextSession.raceName));
 	const [nextSessionName, setNextSessionName] = useState(() => initialNextSession.sessionName);
-	const [countdown, setCountdown] = useState(() => {
-		const target = initialNextSession.targetDate;
-		if (!target) return "00:00:00";
-		const difference = target.getTime() - Date.now();
-		if (difference <= 0) return "00:00:00";
-		const days = Math.floor(difference / (1000 * 60 * 60 * 24));
-		const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-		const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
-		const seconds = Math.floor((difference % (1000 * 60)) / 1000);
-		const pad = (n: number) => n.toString().padStart(2, "0");
-		return days > 0
-			? `${days}D ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
-			: `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-	});
+	const [countdown, setCountdown] = useState<string>("--:--:--");
 	const [countryCode, setCountryCode] = useState<string | undefined>(() => initialNextSession.countryCode || undefined);
 
 	const calcCountdown = (target: Date) => {
@@ -207,7 +194,10 @@ export default function SessionInfo() {
 		);
 		if (!isOfflineOrFinished || isSimActive || isSimActiveSync) return;
 
-		let targetDate: Date | null = null;
+		let targetDate: Date | null = initialNextSession.targetDate;
+		if (targetDate) {
+			setCountdown(calcCountdown(targetDate));
+		}
 		let intervalId: any = null;
 
 		const parseSessionDate = (dateStr?: string, timeStr?: string): Date | null => {
@@ -374,7 +364,10 @@ export default function SessionInfo() {
 							<span className="text-[9px]">🏁</span>
 						</button>
 					</div>
-					<p className="text-xl md:text-2xl leading-none font-black text-white font-mono tracking-wider mt-1 sm:mt-1.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] truncate">
+					<p
+						className="text-xl md:text-2xl leading-none font-black text-white font-mono tracking-wider mt-1 sm:mt-1.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] truncate"
+						suppressHydrationWarning
+					>
 						{effectiveSimActive ? t("sessions.on_track", "EN PISTA") : countdown === "EN PISTA" ? t("sessions.on_track", "EN PISTA") : countdown}
 					</p>
 				</div>

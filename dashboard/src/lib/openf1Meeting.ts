@@ -1,10 +1,9 @@
 import { findCalendarRound, type CalendarRaceEntry } from "./sessionSchedule";
 
-const MEETINGS_TTL_MS = 15 * 60 * 1000;
 const SESSIONS_TTL_MS = 15 * 60 * 1000;
 
-const meetingsByYearCache = new Map<string, { timestamp: number; data: any[] }>();
-const sessionsByMeetingCache = new Map<string, { timestamp: number; data: any[] }>();
+const sessionsCache = new Map<string, { timestamp: number; data: any[] }>();
+const inFlightSessionFetches = new Map<string, Promise<any[]>>();
 
 export async function fetchOpenF1WithRetry(
 	url: string,
@@ -52,48 +51,39 @@ function getRoundWindowMs(round: CalendarRaceEntry): { startMs: number; endMs: n
 	};
 }
 
-function meetingMatchesRound(meeting: any, round: CalendarRaceEntry): boolean {
-	if (!meeting) return false;
+function sessionMatchesRoundWindow(session: any, round: CalendarRaceEntry): boolean {
+	if (!session?.date_start) return false;
 	const { startMs, endMs } = getRoundWindowMs(round);
-	const mStart = meeting.date_start ? new Date(meeting.date_start).getTime() : NaN;
-	if (!Number.isFinite(mStart)) return false;
-	return mStart >= startMs && mStart <= endMs;
+	const sStart = new Date(session.date_start).getTime();
+	return Number.isFinite(sStart) && sStart >= startMs && sStart <= endMs;
 }
 
-function scoreMeetingAgainstRound(meeting: any, round: CalendarRaceEntry): number {
-	let score = 0;
-	if (meetingMatchesRound(meeting, round)) score += 10;
-	const mName = String(meeting?.meeting_name || "").toLowerCase();
-	const mCountry = String(meeting?.country_name || "").toLowerCase();
-	const mLocation = String(meeting?.location || "").toLowerCase();
-	const mCircuit = String(meeting?.circuit_short_name || "").toLowerCase();
-
-	const rName = round.raceName.toLowerCase();
-	const rCountry = (round.Circuit?.Location?.country || "").toLowerCase();
-	const rLocation = (round.Circuit?.Location?.locality || "").toLowerCase();
-	const rCircuit = (round.Circuit?.circuitName || "").toLowerCase();
-
-	if (rName && (mName.includes(rName) || rName.includes(mName))) score += 5;
-	if (rLocation && (mLocation.includes(rLocation) || rLocation.includes(mLocation))) score += 4;
-	if (rCountry && (mCountry.includes(rCountry) || rCountry.includes(mCountry))) score += 3;
-	if (rCircuit && mCircuit && (rCircuit.includes(mCircuit) || mCircuit.includes(rCircuit))) score += 2;
-	return score;
-}
-
-async function getMeetingsForYear(year: string): Promise<any[]> {
-	const cached = meetingsByYearCache.get(year);
-	if (cached && Date.now() - cached.timestamp < MEETINGS_TTL_MS) {
+async function fetchSessionsCached(cacheKey: string, url: string): Promise<any[]> {
+	const cached = sessionsCache.get(cacheKey);
+	if (cached && Date.now() - cached.timestamp < SESSIONS_TTL_MS) {
 		return cached.data;
 	}
-	const res = await fetchOpenF1WithRetry(`https://api.openf1.org/v1/meetings?year=${year}`, 2, 900);
-	if (res?.ok) {
-		const json = await res.json();
-		if (Array.isArray(json)) {
-			meetingsByYearCache.set(year, { timestamp: Date.now(), data: json });
-			return json;
+	const existing = inFlightSessionFetches.get(cacheKey);
+	if (existing) return existing;
+
+	const promise = (async () => {
+		const res = await fetchOpenF1WithRetry(url, 2, 900);
+		if (res?.ok) {
+			const json = await res.json();
+			if (Array.isArray(json)) {
+				sessionsCache.set(cacheKey, { timestamp: Date.now(), data: json });
+				return json;
+			}
 		}
+		return [];
+	})();
+
+	inFlightSessionFetches.set(cacheKey, promise);
+	try {
+		return await promise;
+	} finally {
+		inFlightSessionFetches.delete(cacheKey);
 	}
-	return [];
 }
 
 export interface ResolvedRoundSessions {
@@ -105,7 +95,7 @@ export interface ResolvedRoundSessions {
 
 /**
  * Resuelve el meeting_key explícito y las sesiones en OpenF1 para una ronda del calendario
- * (sin usar nunca `meeting_key=latest`, evitando devolver sesiones de carreras pasadas).
+ * en una sola consulta a /v1/sessions (sin usar nunca `meeting_key=latest`).
  */
 export async function resolveOpenF1SessionsForRound(options?: {
 	meetingKey?: string | null;
@@ -116,121 +106,53 @@ export async function resolveOpenF1SessionsForRound(options?: {
 		date: options?.date,
 		gpName: options?.gpName,
 	});
-	const year = (round.date || "2026").slice(0, 4);
 	const rawExplicitKey = options?.meetingKey?.trim();
 	const hasExplicitNumericKey = Boolean(rawExplicitKey && /^\d{1,6}$/.test(rawExplicitKey));
 
-	const meetings = await getMeetingsForYear(year);
-
-	// 1. Si el llamador pasó un meeting_key numérico explícito, validamos que pertenezca a la ronda objetivo
+	// 1. Si el llamador pasó un meeting_key numérico explícito, obtenemos sus sesiones en 1 sola llamada y validamos ventana
 	if (hasExplicitNumericKey && rawExplicitKey) {
-		let explicitMeeting = meetings.find((m) => String(m.meeting_key) === rawExplicitKey) || null;
-		if (!explicitMeeting) {
-			const mRes = await fetchOpenF1WithRetry(
-				`https://api.openf1.org/v1/meetings?meeting_key=${rawExplicitKey}`,
-				1,
-				900
-			);
-			if (mRes?.ok) {
-				const arr = await mRes.json();
-				if (Array.isArray(arr) && arr.length > 0) explicitMeeting = arr[0];
-			}
-		}
-
-		// Si no se especificó fecha ni gp_name, o si el meeting coincide con la ventana de fechas de la ronda, lo aceptamos
+		const explicitSessions = await fetchSessionsCached(
+			`mk_${rawExplicitKey}`,
+			`https://api.openf1.org/v1/sessions?meeting_key=${rawExplicitKey}`
+		);
 		const matchesTargetRound =
-			!explicitMeeting ||
+			explicitSessions.length === 0 ||
 			(!options?.date && !options?.gpName) ||
-			meetingMatchesRound(explicitMeeting, round);
+			explicitSessions.some((s) => sessionMatchesRoundWindow(s, round));
 
-		if (matchesTargetRound) {
-			const sessions = await fetchSessionsByMeetingKey(rawExplicitKey);
+		if (matchesTargetRound && explicitSessions.length > 0) {
 			return {
 				round,
 				meetingKey: rawExplicitKey,
-				meeting: explicitMeeting,
-				sessions,
+				meeting: explicitSessions[0] || null,
+				sessions: explicitSessions,
 			};
 		}
 	}
 
-	// 2. Buscar explícitamente en la lista oficial de meetings de OpenF1 por ventana de fechas de calendar2026.json
-	const matchingMeetings = meetings
-		.filter((m) => meetingMatchesRound(m, round))
-		.sort((a, b) => scoreMeetingAgainstRound(b, round) - scoreMeetingAgainstRound(a, round));
-
-	const resolvedMeeting = matchingMeetings[0] || null;
-	if (resolvedMeeting?.meeting_key) {
-		const resolvedKey = String(resolvedMeeting.meeting_key);
-		const sessions = await fetchSessionsByMeetingKey(resolvedKey);
-		return {
-			round,
-			meetingKey: resolvedKey,
-			meeting: resolvedMeeting,
-			sessions,
-		};
-	}
-
-	// 3. Último respaldo por ventana exacta de fechas en OpenF1 /v1/sessions (acotada únicamente al fin de semana de la ronda)
+	// 2. Consulta directa a /v1/sessions acotada a la ventana exacta del fin de semana de calendar2026.json (1 sola llamada)
 	const { startMs, endMs } = getRoundWindowMs(round);
 	const minDate = new Date(startMs).toISOString().split("T")[0];
 	const maxDate = new Date(endMs).toISOString().split("T")[0];
-	const dateCacheKey = `window_${minDate}_${maxDate}`;
-	const cachedWindow = sessionsByMeetingCache.get(dateCacheKey);
-	let windowSessions: any[] = [];
-
-	if (cachedWindow && Date.now() - cachedWindow.timestamp < SESSIONS_TTL_MS) {
-		windowSessions = cachedWindow.data;
-	} else {
-		const dateRes = await fetchOpenF1WithRetry(
-			`https://api.openf1.org/v1/sessions?date_start>=${minDate}&date_start<=${maxDate}`,
-			1,
-			900
-		);
-		if (dateRes?.ok) {
-			const json = await dateRes.json();
-			if (Array.isArray(json)) {
-				windowSessions = json;
-				sessionsByMeetingCache.set(dateCacheKey, { timestamp: Date.now(), data: json });
-			}
-		}
-	}
+	const windowSessions = await fetchSessionsCached(
+		`window_${minDate}_${maxDate}`,
+		`https://api.openf1.org/v1/sessions?date_start>=${minDate}&date_start<=${maxDate}`
+	);
 
 	if (windowSessions.length > 0) {
 		const derivedKey = windowSessions[0]?.meeting_key ? String(windowSessions[0].meeting_key) : null;
 		return {
 			round,
 			meetingKey: derivedKey,
-			meeting: null,
+			meeting: windowSessions[0] || null,
 			sessions: windowSessions,
 		};
 	}
 
-	// La ronda del calendario todavía no tiene meeting/sesiones en OpenF1 (ej. pre-sesión antes de que inicie el GP)
 	return {
 		round,
 		meetingKey: null,
 		meeting: null,
 		sessions: [],
 	};
-}
-
-async function fetchSessionsByMeetingKey(meetingKey: string): Promise<any[]> {
-	const cached = sessionsByMeetingCache.get(meetingKey);
-	if (cached && Date.now() - cached.timestamp < SESSIONS_TTL_MS) {
-		return cached.data;
-	}
-	const res = await fetchOpenF1WithRetry(
-		`https://api.openf1.org/v1/sessions?meeting_key=${meetingKey}`,
-		2,
-		900
-	);
-	if (res?.ok) {
-		const json = await res.json();
-		if (Array.isArray(json)) {
-			sessionsByMeetingCache.set(meetingKey, { timestamp: Date.now(), data: json });
-			return json;
-		}
-	}
-	return [];
 }

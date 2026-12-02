@@ -891,8 +891,12 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 					const openF1BestTimes: Record<string, number> = {};
 
 					if (allTimesEmpty) {
+						const meetingParam =
+							liveSessionMatchesRound && currentSession?.Meeting?.Key
+								? `&meeting_key=${currentSession.Meeting.Key}`
+								: "";
 						try {
-							const qualyFbRes = await fetch(`/api/practice?session=QUALY${dateParam}${gpParam}`).catch(() => null);
+							const qualyFbRes = await fetch(`/api/practice?session=QUALY${dateParam}${meetingParam}${gpParam}`).catch(() => null);
 							if (qualyFbRes && qualyFbRes.ok) {
 								const qData = await qualyFbRes.json();
 								if (Array.isArray(qData?.results) && qData.results.length > 0) {
@@ -904,6 +908,43 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 							}
 						} catch (e) {
 							console.warn("[ParcFerme] Error fallback QUALY:", e);
+						}
+						// Respaldo cliente acotado a la ventana de fechas del calendario (nunca meeting_key=latest) si el worker recibió 429 de OpenF1
+						const targetBaseDate = race.date || effectiveRaceDate;
+						if (targetBaseDate) {
+							try {
+								const targetMs = new Date(`${targetBaseDate}T12:00:00Z`).getTime();
+								if (Number.isFinite(targetMs)) {
+									const minDate = new Date(targetMs - 4 * 86400000).toISOString().split("T")[0];
+									const maxDate = new Date(targetMs + 1 * 86400000).toISOString().split("T")[0];
+									const openF1SessionRes = await fetch(
+										`https://api.openf1.org/v1/sessions?date_start>=${minDate}&date_start<=${maxDate}&session_type=Qualifying`
+									);
+									if (openF1SessionRes.ok) {
+										const sessions = await openF1SessionRes.json();
+										const qSession = Array.isArray(sessions)
+											? sessions.find((s: any) => !String(s.session_name || "").toLowerCase().includes("sprint")) || sessions[sessions.length - 1]
+											: null;
+										if (qSession?.session_key) {
+											const lapsRes = await fetch(`https://api.openf1.org/v1/laps?session_key=${qSession.session_key}`);
+											if (lapsRes.ok) {
+												const lapsData = await lapsRes.json();
+												if (Array.isArray(lapsData)) {
+													for (const lap of lapsData) {
+														if (!lap.lap_duration || lap.lap_duration < 55 || lap.lap_duration > 240) continue;
+														const drvNum = String(lap.driver_number);
+														if (!openF1BestTimes[drvNum] || lap.lap_duration < openF1BestTimes[drvNum]) {
+															openF1BestTimes[drvNum] = lap.lap_duration;
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							} catch (openF1Err) {
+								console.warn("[ParcFerme] Error fetching OpenF1 qualy laps:", openF1Err);
+							}
 						}
 					}
 

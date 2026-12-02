@@ -30,7 +30,7 @@ function formatDetailedCountdown(target: Date | null): string {
 export function PreSessionEmptyState({ sessionLabel, compact = false }: PreSessionEmptyStateProps) {
 	const { t, language } = useTranslation();
 	const [nextInfo, setNextInfo] = useState(() => getNextCalendarSessionSync());
-	const [countdown, setCountdown] = useState(() => formatDetailedCountdown(nextInfo.targetDate));
+	const [countdown, setCountdown] = useState<string>("--:--:--");
 	const [mounted, setMounted] = useState(false);
 
 	useEffect(() => {
@@ -108,7 +108,7 @@ export function PreSessionEmptyState({ sessionLabel, compact = false }: PreSessi
 					<span className="text-[9px] font-bold uppercase tracking-widest text-zinc-400">
 						{t("parc_ferme.countdown_to", "Cuenta regresiva")} · {translatedSession}
 					</span>
-					<span className="text-lg sm:text-xl font-black text-amber-400 tracking-wider tabular-nums mt-0.5">
+					<span className="text-lg sm:text-xl font-black text-amber-400 tracking-wider tabular-nums mt-0.5" suppressHydrationWarning>
 						{countdown}
 					</span>
 				</div>
