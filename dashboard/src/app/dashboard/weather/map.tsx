@@ -7,6 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import { fetchCoords } from "@/lib/geocode";
 import { useDataStore } from "@/stores/useDataStore";
+import { getNextCalendarSessionSync } from "@/lib/sessionSchedule";
 
 export function WeatherMap() {
 	const { t } = useTranslation();
@@ -21,13 +22,14 @@ export function WeatherMap() {
 		(async () => {
 			if (!mapContainerRef.current) return;
 
-			// Coordenadas oficiales: Si es simulación México Autódromo Hermanos Rodríguez (19.4042, -99.0907), si no Las Vegas Strip (36.1147, -115.173)
+			// Coordenadas oficiales: Si es simulación México Autódromo Hermanos Rodríguez, si no circuito próximo del calendario oficial
 			const isSim = typeof window !== "undefined" && (
 				sessionStorage.getItem("f1_pitwall_sim") === "active"
 			);
+			const nextCal = getNextCalendarSessionSync();
 			let coords: { lat: number; lon: number } = isSim
 				? { lat: 19.4042, lon: -99.0907 }
-				: { lat: 36.1147, lon: -115.173 };
+				: { lat: nextCal.lat ?? 24.4672, lon: nextCal.lon ?? 54.6031 };
 
 			if (meeting?.Location && meeting?.Country?.Name) {
 				try {

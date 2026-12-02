@@ -11,6 +11,8 @@ import type { PositionCar, TimingDataDriver } from "@/types/state.type";
 import type { Map as MapType, TrackPosition } from "@/types/map.type";
 
 import { fetchMap } from "@/lib/fetchMap";
+import { getCalendarGpContextSync } from "@/lib/sessionSchedule";
+import { getCircuitDetails } from "@/lib/circuitBackdrops";
 
 import { useDataStore } from "@/stores/useDataStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
@@ -90,31 +92,16 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 		state?.state?.SessionInfo?.Meeting?.Circuit?.Key ?? 
 		(state?.state?.SessionInfo as any)?.Circuit?.Key
 	);
-	const circuitKey = propCircuitKey ?? storeCircuitKey ?? 152;
+	const calCircuitKey = useMemo(() => {
+		const ctx = getCalendarGpContextSync();
+		return getCircuitDetails(ctx.raceName, ctx.country, ctx.circuitId).circuitKey;
+	}, []);
+	const circuitKey = propCircuitKey ?? storeCircuitKey ?? calCircuitKey;
 
 	const rawDrivers = useDataStore((state) => state?.state?.DriverList);
 	const rawTiming = useDataStore((state) => state?.state?.TimingData);
 
-	const mockDrivers = useMemo(() => {
-		const tlas = Object.keys(TEAM_COLORS_2026);
-		const list: any = {};
-		tlas.forEach((tla, i) => {
-			const num = String(10 + i);
-			list[num] = { RacingNumber: num, Tla: tla, TeamName: tla, TeamColour: TEAM_COLORS_2026[tla].bg };
-		});
-		return list;
-	}, []);
-
-	const mockTiming = useMemo(() => {
-		const list = Object.keys(mockDrivers);
-		const lines: any = {};
-		list.forEach((num, i) => {
-			lines[num] = { RacingNumber: num, Position: String(i + 1), Sectors: [] };
-		});
-		return { Lines: lines };
-	}, [mockDrivers]);
-
-	// 🏁 SWITCH EN VIVO: Si no hay datos reales en pista, no renderiza la simulación mock
+	// 🏁 SWITCH EN VIVO: Si no hay datos reales en pista, no renderiza datos inventados
 	const drivers = rawDrivers && Object.keys(rawDrivers).length > 0 ? rawDrivers : null;
 	const timingDrivers = rawTiming && Object.keys(rawTiming.Lines || {}).length > 0 ? rawTiming : null;
 

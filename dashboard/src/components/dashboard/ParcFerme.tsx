@@ -3,6 +3,7 @@ import { useHeadToHeadStore } from "@/stores/useHeadToHeadStore";
 import { useDriverModalStore } from "@/stores/useDriverModalStore";
 import StartingGridTrack from "./StartingGridTrack";
 import StartingGridBroadcast from "./StartingGridBroadcast";
+import { PreSessionEmptyState } from "./PreSessionEmptyState";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { motion } from "motion/react";
@@ -216,6 +217,22 @@ async function fetchWithTimeout(
 	}
 }
 
+function doesLiveSessionMatchContext(liveSession: any, ctx: SmartGpContext): boolean {
+	if (!liveSession) return false;
+	const liveStart = liveSession?.StartDate ? new Date(liveSession.StartDate).getTime() : NaN;
+	const fp1Ms = ctx.firstPracticeDate ? new Date(`${ctx.firstPracticeDate}T00:00:00Z`).getTime() : NaN;
+	const raceMs = ctx.raceDate ? new Date(`${ctx.raceDate}T23:59:59Z`).getTime() : NaN;
+	if (Number.isFinite(liveStart) && Number.isFinite(fp1Ms) && Number.isFinite(raceMs)) {
+		return liveStart >= fp1Ms - 2 * 86400000 && liveStart <= raceMs + 2 * 86400000;
+	}
+	const liveName = String(liveSession?.Meeting?.Name || "").toLowerCase();
+	const ctxName = String(ctx.raceName || "").toLowerCase();
+	if (liveName && ctxName) {
+		return liveName.includes(ctxName) || ctxName.includes(liveName);
+	}
+	return false;
+}
+
 interface ParcFermeProps {
 	onOpenCircuit?: (gpName?: string, countryCode?: string) => void;
 	onGpLoaded?: (gpName: string, countryCode: string) => void;
@@ -253,12 +270,13 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 	}, []);
 	const effectiveSim = isSimActive || isSimMounted;
 	const initialCalendarCtx = useMemo(() => getCalendarGpContextSync(), []);
+	const initialLiveMatches = doesLiveSessionMatchContext(liveSession, initialCalendarCtx);
 	const initialCountry = effectiveSim
 		? "mex"
-		: ((currentGpName ? getCountryCodeForGp(currentGpName, currentCountryName) : null) || initialCalendarCtx.countryCode || "");
+		: ((initialLiveMatches && currentGpName ? getCountryCodeForGp(currentGpName, currentCountryName) : null) || initialCalendarCtx.countryCode || "");
 	const initialGpName = effectiveSim
 		? "Gran Premio de la Ciudad de México"
-		: translateGpName(currentGpName || initialCalendarCtx.raceName);
+		: translateGpName((initialLiveMatches && currentGpName) || initialCalendarCtx.raceName);
 
 	const getInitialTab = (): SessionTab => {
 		if (typeof window !== "undefined") {
@@ -376,11 +394,15 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 		if (activeTab === "QUALY" || activeTab === "SQ") {
 			setGridLoading(true);
 			const params = new URLSearchParams();
-			if (liveSession?.Meeting?.Key) {
+			const matchesRound = smartContext ? doesLiveSessionMatchContext(liveSession, smartContext) : false;
+			if (matchesRound && liveSession?.Meeting?.Key) {
 				params.set("meeting_key", String(liveSession.Meeting.Key));
 			}
-			if (gpName) {
-				params.set("gp_name", gpName);
+			if (raceDate) {
+				params.set("date", raceDate);
+			}
+			if (smartContext?.raceName || gpName) {
+				params.set("gp_name", smartContext?.raceName || gpName);
 			}
 			const queryStr = params.toString() ? `?${params.toString()}` : "";
 			fetch(`/api/starting-grid${queryStr}`)
@@ -459,11 +481,20 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 		getSmartGpContext().then((ctx) => {
 			if (!isMounted) return;
 			setSmartContext(ctx);
-			const targetGp = effectiveSim ? "Gran Premio de la Ciudad de México" : (liveSession?.Meeting?.Name || ctx.raceName);
-			const targetCountry = effectiveSim ? "Mexico" : (liveSession?.Meeting?.Country?.Name || ctx.country);
+			const matchesRound = doesLiveSessionMatchContext(liveSession, ctx);
+			const targetGp = effectiveSim
+				? "Gran Premio de la Ciudad de México"
+				: (matchesRound && liveSession?.Meeting?.Name ? liveSession.Meeting.Name : ctx.raceName);
+			const targetCountry = effectiveSim
+				? "Mexico"
+				: (matchesRound && liveSession?.Meeting?.Country?.Name ? liveSession.Meeting.Country.Name : ctx.country);
 			setGpName(effectiveSim ? "Gran Premio de la Ciudad de México" : translateGpName(targetGp));
 			setCountryCode(effectiveSim ? "mex" : (getCountryCodeForGp(targetGp, targetCountry) || ctx.countryCode));
-			setRaceDate(effectiveSim ? "2026-10-25" : (liveSession?.StartDate ? liveSession.StartDate.split("T")[0] : ctx.raceDate));
+			setRaceDate(
+				effectiveSim
+					? "2026-10-25"
+					: (matchesRound && liveSession?.StartDate ? liveSession.StartDate.split("T")[0] : ctx.raceDate)
+			);
 			setHasSprint(effectiveSim ? false : ctx.hasSprint);
 			const storedTab = typeof window !== "undefined" ? (sessionStorage.getItem("bb_parc_ferme_tab") as SessionTab) : null;
 			const isManual = typeof window !== "undefined" ? sessionStorage.getItem("bb_parc_ferme_manual") === "true" : false;
@@ -484,7 +515,12 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 
 		async function fetchSessionData() {
 			const isPractice = activeTab === "FP1" || activeTab === "FP2" || activeTab === "FP3";
-			const dateParam = raceDate ? `&date=${raceDate}` : (liveSession?.StartDate ? `&date=${liveSession.StartDate.split("T")[0]}` : "");
+			const effectiveRaceDate = raceDate || smartContext?.raceDate || "";
+			const dateParam = effectiveRaceDate
+				? `&date=${effectiveRaceDate}`
+				: (liveSession?.StartDate ? `&date=${liveSession.StartDate.split("T")[0]}` : "");
+			const gpQueryValue = smartContext?.raceName || gpName || "";
+			const gpParam = gpQueryValue ? `&gp_name=${encodeURIComponent(gpQueryValue)}` : "";
 
 			// 🛡️ Si ya tenemos resultados para esta sesión en memoria o en sessionStorage, mostrarlos al instante (0ms) sin parpadeo
 			const memCached = sessionResultsCache.current[activeTab];
@@ -557,12 +593,20 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 					sessionType.includes("practice") ||
 					sessionName.includes("fp");
 
+				const liveSessionMatchesRound =
+					effectiveSim || !smartContext || doesLiveSessionMatchContext(currentSession, smartContext);
+
 				const hasLiveLines = Boolean(
+					liveSessionMatchesRound &&
 					currentTiming?.Lines && Object.keys(currentTiming.Lines).length > 0
 				);
 
-				const effectiveGpName = currentSession?.Meeting?.Name || currentGpName;
-				const effectiveCountryName = currentSession?.Meeting?.Country?.Name || currentCountryName;
+				const effectiveGpName = liveSessionMatchesRound
+					? (currentSession?.Meeting?.Name || currentGpName)
+					: smartContext?.raceName;
+				const effectiveCountryName = liveSessionMatchesRound
+					? (currentSession?.Meeting?.Country?.Name || currentCountryName)
+					: smartContext?.country;
 
 				// 1. PRIORIDAD MÁXIMA: Telemetría oficial en vivo o de sesión recién concluida
 				if (hasLiveLines) {
@@ -734,8 +778,11 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 				// 2. Si es práctica libre (FP1, FP2, FP3), consultamos nuestra API de OpenF1
 				if (activeTab === "FP1" || activeTab === "FP2" || activeTab === "FP3") {
 					try {
-						const meetingParam = currentSession?.Meeting?.Key ? `&meeting_key=${currentSession.Meeting.Key}` : "";
-						const res = await fetchWithTimeout(`/api/practice?session=${activeTab}${dateParam}${meetingParam}`, {}, 8500, controller.signal);
+						const meetingParam =
+							liveSessionMatchesRound && currentSession?.Meeting?.Key
+								? `&meeting_key=${currentSession.Meeting.Key}`
+								: "";
+						const res = await fetchWithTimeout(`/api/practice?session=${activeTab}${dateParam}${meetingParam}${gpParam}`, {}, 8500, controller.signal);
 						if (!isActiveEffect) return;
 						if (res.ok) {
 							const data = await res.json();
@@ -845,7 +892,7 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 
 					if (allTimesEmpty) {
 						try {
-							const qualyFbRes = await fetch(`/api/practice?session=QUALY${dateParam}`).catch(() => null);
+							const qualyFbRes = await fetch(`/api/practice?session=QUALY${dateParam}${gpParam}`).catch(() => null);
 							if (qualyFbRes && qualyFbRes.ok) {
 								const qData = await qualyFbRes.json();
 								if (Array.isArray(qData?.results) && qData.results.length > 0) {
@@ -857,30 +904,6 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 							}
 						} catch (e) {
 							console.warn("[ParcFerme] Error fallback QUALY:", e);
-						}
-						try {
-							const openF1SessionRes = await fetch("https://api.openf1.org/v1/sessions?meeting_key=latest&session_type=Qualifying");
-							if (openF1SessionRes.ok) {
-								const sessions = await openF1SessionRes.json();
-								const qSession = Array.isArray(sessions) && sessions.length > 0 ? sessions[sessions.length - 1] : null;
-								if (qSession?.session_key) {
-									const lapsRes = await fetch(`https://api.openf1.org/v1/laps?session_key=${qSession.session_key}`);
-									if (lapsRes.ok) {
-										const lapsData = await lapsRes.json();
-										if (Array.isArray(lapsData)) {
-											for (const lap of lapsData) {
-												if (!lap.lap_duration || lap.lap_duration < 60 || lap.lap_duration > 120) continue;
-												const drvNum = String(lap.driver_number);
-												if (!openF1BestTimes[drvNum] || lap.lap_duration < openF1BestTimes[drvNum]) {
-													openF1BestTimes[drvNum] = lap.lap_duration;
-												}
-											}
-										}
-									}
-								}
-							}
-						} catch (openF1Err) {
-							console.warn("[ParcFerme] Error fetching OpenF1 qualy laps:", openF1Err);
 						}
 					}
 
@@ -963,11 +986,10 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 					return;
 				}
 
-				// 4. Si Jolpica no tiene datos aún para esta sesión, consultamos OpenF1 solo si no es carrera en vivo
-				if (!currentGpName && !smartContext?.isWeekendActive) {
-					const dateParam = raceDate ? `&date=${raceDate}` : (liveSession?.StartDate ? `&date=${liveSession.StartDate.split("T")[0]}` : "");
+				// 4. Si Jolpica no tiene datos aún para esta sesión, consultamos OpenF1 con fecha y GP explícitos (solo si no es carrera en vivo)
+				if (!smartContext?.isWeekendActive) {
 					try {
-						const openF1Res = await fetch(`/api/practice?session=${activeTab}${dateParam}`);
+						const openF1Res = await fetch(`/api/practice?session=${activeTab}${dateParam}${gpParam}`);
 						if (openF1Res.ok) {
 							const openF1Data = await openF1Res.json();
 							if (Array.isArray(openF1Data.results) && openF1Data.results.length > 0) {
@@ -1196,16 +1218,7 @@ export const ParcFerme: React.FC<ParcFermeProps> = ({ onOpenCircuit, onGpLoaded 
 							</button>
 						</div>
 					) : results.length === 0 ? (
-						<div className="h-48 flex flex-col items-center justify-center gap-2 text-zinc-400 font-mono text-xs text-center p-6 bg-zinc-950/40 rounded-xl border border-zinc-900/80">
-							<span className="text-amber-400 font-bold text-xs uppercase tracking-wider">
-								{smartContext?.stage === "PRE_WEEKEND"
-									? t("parc_ferme.session_scheduled_title", "🏁 Sesión programada · Esperando inicio oficial de pista")
-									: t("parc_ferme.times_homologation_title", "⏱️ Tiempos en Homologación FIA")}
-							</span>
-							<p className="max-w-md text-zinc-400 text-[11px] leading-relaxed">
-								{t("parc_ferme.times_homologation_desc", "Aguardando la publicación de registros oficiales para esta sesión del {gpName}. Los resultados se actualizarán automáticamente en la consola apenas estén disponibles.").replace("{gpName}", gpName)}
-							</p>
-						</div>
+						<PreSessionEmptyState sessionLabel={activeTab} compact />
 					) : activeTab === "QUALY" && qualyViewMode === "grid" ? (
 						/* 📺 VISTA OFICIAL F1 TV BROADCAST (COMPACTA, 2 COLUMNAS, SIN SCROLL INTERNO) */
 						<div className="w-full">

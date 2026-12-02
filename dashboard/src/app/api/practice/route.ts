@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
+import { fetchOpenF1WithRetry, resolveOpenF1SessionsForRound } from "@/lib/openf1Meeting";
 
 export const dynamic = "force-dynamic";
 
 // 🏎️ Caché en memoria + deduplicación en vuelo para evitar rate-limits de OpenF1 (3 req/segundo)
 const sessionResultsCache: Record<string, { timestamp: number; data: any }> = {};
-const sessionsListCache: Record<string, { timestamp: number; data: any[] }> = {};
 const inFlightRequests = new Map<string, Promise<{ status: number; body: any }>>();
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hora de validez en memoria
-const SESSIONS_CACHE_TTL_MS = 15 * 60 * 1000; // 15 min para lista de sesiones
 
 const EDGE_CACHE_HEADERS = {
 	"Cache-Control": "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600",
@@ -16,64 +15,30 @@ const NO_STORE_HEADERS = {
 	"Cache-Control": "no-store",
 };
 
-async function fetchOpenF1(url: string, retries: number = 2): Promise<Response | null> {
-	for (let attempt = 0; attempt <= retries; attempt++) {
-		const controller = new AbortController();
-		const timeoutId = setTimeout(() => controller.abort(), 6500);
-		try {
-			const res = await fetch(url, {
-				headers: {
-					"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BlackboxF1/4.1",
-					"Accept": "application/json",
-				},
-				signal: controller.signal,
-				next: { revalidate: 1800 },
-			});
-			clearTimeout(timeoutId);
-			if (res.ok) return res;
-			if (res.status === 429 || res.status >= 500) {
-				if (attempt < retries) {
-					await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
-					continue;
-				}
-			}
-			return res;
-		} catch (e) {
-			clearTimeout(timeoutId);
-			if (attempt < retries) {
-				await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
-				continue;
-			}
-			console.warn("[API Practice] Error en fetchOpenF1:", url, e);
-			return null;
-		}
-	}
-	return null;
-}
-
 const VALID_SESSIONS = new Set(["FP1", "FP2", "FP3", "QUALY", "RACE", "SPRINT", "SQ"]);
 
 export async function GET(request: Request) {
 	const { searchParams } = new URL(request.url);
 	const rawSession = (searchParams.get("session") || "FP1").toUpperCase();
-	const rawMeetingKey = (searchParams.get("meeting_key") || "latest").trim();
-	const rawDate = (searchParams.get("date") || new Date().toISOString().split("T")[0]).trim();
+	const rawMeetingKeyParam = searchParams.get("meeting_key")?.trim() || null;
+	const rawDateParam = searchParams.get("date")?.trim() || null;
+	const rawGpName = searchParams.get("gp_name")?.trim().slice(0, 80) || null;
 
 	if (!VALID_SESSIONS.has(rawSession)) {
 		return NextResponse.json({ error: "Sesión inválida" }, { status: 400, headers: NO_STORE_HEADERS });
 	}
-	if (rawMeetingKey !== "latest" && !/^\d{1,6}$/.test(rawMeetingKey)) {
+	if (rawMeetingKeyParam && rawMeetingKeyParam !== "latest" && !/^\d{1,6}$/.test(rawMeetingKeyParam)) {
 		return NextResponse.json({ error: "Parámetro meeting_key inválido" }, { status: 400, headers: NO_STORE_HEADERS });
 	}
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+	if (rawDateParam && !/^\d{4}-\d{2}-\d{2}$/.test(rawDateParam)) {
 		return NextResponse.json({ error: "Parámetro date inválido" }, { status: 400, headers: NO_STORE_HEADERS });
 	}
 
 	const sessionName = rawSession;
-	const meetingKey = rawMeetingKey;
-	const raceDate = rawDate;
-
-	const cacheKey = `${meetingKey}_${raceDate}_${sessionName}`;
+	// Jamás usar meeting_key=latest: si se omitió o llegó "latest", lo resolvemos explícitamente desde calendar2026.json
+	const explicitMeetingKey =
+		rawMeetingKeyParam && rawMeetingKeyParam !== "latest" ? rawMeetingKeyParam : null;
+	const cacheKey = `${explicitMeetingKey || "cal"}_${rawDateParam || "auto"}_${rawGpName || "auto"}_${sessionName}`;
 
 	// 1. Si ya tenemos los resultados reales en caché de memoria reciente, devolver inmediatamente con caché Edge
 	if (
@@ -98,43 +63,13 @@ export async function GET(request: Request) {
 
 	const workPromise = (async (): Promise<{ status: number; body: any }> => {
 	try {
-		// 2. Obtener sesiones de OpenF1 para el fin de semana objetivo (con caché para ahorrar requests)
-		const sessionsCacheKey = `${meetingKey}_${raceDate}`;
-		let sessionsData: any[] = [];
-		if (
-			sessionsListCache[sessionsCacheKey] &&
-			Date.now() - sessionsListCache[sessionsCacheKey].timestamp < SESSIONS_CACHE_TTL_MS
-		) {
-			sessionsData = sessionsListCache[sessionsCacheKey].data;
-		} else {
-			const sessionsRes = await fetchOpenF1(
-				`https://api.openf1.org/v1/sessions?meeting_key=${meetingKey}`
-			);
-			if (sessionsRes?.ok) {
-				const json = await sessionsRes.json();
-				if (Array.isArray(json)) sessionsData = json;
-			}
-
-			// Búsqueda por rango de fechas si meeting_key no arrojó resultados
-			if (!Array.isArray(sessionsData) || sessionsData.length === 0) {
-				const targetDate = new Date(raceDate);
-				if (!isNaN(targetDate.getTime())) {
-					const minDate = new Date(targetDate.getTime() - 7 * 86400000).toISOString().split("T")[0];
-					const maxDate = new Date(targetDate.getTime() + 4 * 86400000).toISOString().split("T")[0];
-					const dateRes = await fetchOpenF1(
-						`https://api.openf1.org/v1/sessions?date_start>=${minDate}&date_start<=${maxDate}`
-					);
-					if (dateRes?.ok) {
-						const json = await dateRes.json();
-						if (Array.isArray(json)) sessionsData = json;
-					}
-				}
-			}
-
-			if (sessionsData.length > 0) {
-				sessionsListCache[sessionsCacheKey] = { timestamp: Date.now(), data: sessionsData };
-			}
-		}
+		// 2. Resolver explícitamente el meeting_key y las sesiones desde el calendario oficial
+		const resolved = await resolveOpenF1SessionsForRound({
+			meetingKey: explicitMeetingKey,
+			date: rawDateParam,
+			gpName: rawGpName,
+		});
+		const sessionsData = resolved.sessions;
 
 		const matchingSession = Array.isArray(sessionsData)
 			? sessionsData.find((s: any) => {
@@ -154,7 +89,33 @@ export async function GET(request: Request) {
 		if (!matchingSession) {
 			return {
 				status: 200,
-				body: { session: sessionName, circuit: null, total: 0, results: [] },
+				body: {
+					session: sessionName,
+					meeting_key: resolved.meetingKey,
+					round: parseInt(resolved.round.round, 10) || null,
+					gp: resolved.round.raceName,
+					circuit: resolved.round.Circuit?.circuitName || null,
+					notStarted: true,
+					total: 0,
+					results: [],
+				},
+			};
+		}
+
+		const sessionStartMs = matchingSession.date_start ? new Date(matchingSession.date_start).getTime() : NaN;
+		if (Number.isFinite(sessionStartMs) && sessionStartMs > Date.now()) {
+			return {
+				status: 200,
+				body: {
+					session: sessionName,
+					meeting_key: resolved.meetingKey,
+					round: parseInt(resolved.round.round, 10) || null,
+					gp: resolved.round.raceName,
+					circuit: matchingSession.circuit_short_name || resolved.round.Circuit?.circuitName || null,
+					notStarted: true,
+					total: 0,
+					results: [],
+				},
 			};
 		}
 
@@ -162,9 +123,25 @@ export async function GET(request: Request) {
 
 		// 3. Si es CARRERA o SPRINT, procesamos por posiciones finales e intervalos
 		if (sessionName === "RACE" || sessionName === "SPRINT") {
-			const driversRes = await fetchOpenF1(`https://api.openf1.org/v1/drivers?session_key=${sessionKey}`);
-			const posRes = await fetchOpenF1(`https://api.openf1.org/v1/position?session_key=${sessionKey}`);
-			const intRes = await fetchOpenF1(`https://api.openf1.org/v1/intervals?session_key=${sessionKey}`);
+			const driversRes = await fetchOpenF1WithRetry(`https://api.openf1.org/v1/drivers?session_key=${sessionKey}`, 2, 1800);
+			const posRes = await fetchOpenF1WithRetry(`https://api.openf1.org/v1/position?session_key=${sessionKey}`, 2, 1800);
+			const intRes = await fetchOpenF1WithRetry(`https://api.openf1.org/v1/intervals?session_key=${sessionKey}`, 2, 1800);
+
+			if (driversRes?.status === 404 || posRes?.status === 404) {
+				return {
+					status: 200,
+					body: {
+						session: sessionName,
+						meeting_key: resolved.meetingKey,
+						round: parseInt(resolved.round.round, 10) || null,
+						gp: resolved.round.raceName,
+						circuit: matchingSession.circuit_short_name || resolved.round.Circuit?.circuitName || null,
+						notStarted: true,
+						total: 0,
+						results: [],
+					},
+				};
+			}
 
 			if (!driversRes?.ok || !posRes?.ok) {
 				return { status: 502, body: { error: "Error obteniendo posiciones de OpenF1" } };
@@ -234,8 +211,24 @@ export async function GET(request: Request) {
 
 		// 4. Para PRÁCTICAS y CLASIFICACIÓN (FP1, FP2, FP3, QUALY, SQ), calculamos mejor vuelta por piloto
 		// Consultamos secuencialmente con retry automático para respetar el rate-limit de OpenF1 (3 req/s)
-		const driversRes = await fetchOpenF1(`https://api.openf1.org/v1/drivers?session_key=${sessionKey}`);
-		const lapsRes = await fetchOpenF1(`https://api.openf1.org/v1/laps?session_key=${sessionKey}&is_pit_out_lap=false`);
+		const driversRes = await fetchOpenF1WithRetry(`https://api.openf1.org/v1/drivers?session_key=${sessionKey}`, 2, 1800);
+		const lapsRes = await fetchOpenF1WithRetry(`https://api.openf1.org/v1/laps?session_key=${sessionKey}&is_pit_out_lap=false`, 2, 1800);
+
+		if (driversRes?.status === 404 || lapsRes?.status === 404) {
+			return {
+				status: 200,
+				body: {
+					session: sessionName,
+					meeting_key: resolved.meetingKey,
+					round: parseInt(resolved.round.round, 10) || null,
+					gp: resolved.round.raceName,
+					circuit: matchingSession.circuit_short_name || resolved.round.Circuit?.circuitName || null,
+					notStarted: true,
+					total: 0,
+					results: [],
+				},
+			};
+		}
 
 		if (!driversRes?.ok || !lapsRes?.ok) {
 			return { status: 502, body: { error: "Error obteniendo datos de vueltas de OpenF1" } };
@@ -299,7 +292,7 @@ export async function GET(request: Request) {
 		} else if (Array.isArray(drivers) && drivers.length > 0) {
 			// Sesión sin tiempos cronometrados (lluvia intensa / bandera roja): ordenar por última posición real en OpenF1
 			let posData: any[] = [];
-			const posRes = await fetchOpenF1(`https://api.openf1.org/v1/position?session_key=${sessionKey}`);
+			const posRes = await fetchOpenF1WithRetry(`https://api.openf1.org/v1/position?session_key=${sessionKey}`, 2, 1800);
 			if (posRes?.ok) {
 				posData = await posRes.json();
 			}

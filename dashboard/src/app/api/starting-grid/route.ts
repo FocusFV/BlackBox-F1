@@ -1,105 +1,107 @@
 import { NextResponse } from "next/server";
 import startingGridsOverrides from "@/data/startingGrids.json";
+import { fetchOpenF1WithRetry, resolveOpenF1SessionsForRound } from "@/lib/openf1Meeting";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
 	try {
 		const { searchParams } = new URL(req.url);
-		const meetingKeyParam = searchParams.get("meeting_key")?.trim();
-		const gpNameParam = searchParams.get("gp_name")?.trim().slice(0, 80);
+		const meetingKeyParam = searchParams.get("meeting_key")?.trim() || null;
+		const dateParam = searchParams.get("date")?.trim() || null;
+		const gpNameParam = searchParams.get("gp_name")?.trim().slice(0, 80) || null;
+
 		if (meetingKeyParam && meetingKeyParam !== "latest" && !/^\d{1,6}$/.test(meetingKeyParam)) {
 			return NextResponse.json({ available: false, error: "Parámetro meeting_key inválido" }, { status: 400 });
 		}
-		const meetingKey = meetingKeyParam || "latest";
+		if (dateParam && !/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+			return NextResponse.json({ available: false, error: "Parámetro date inválido" }, { status: 400 });
+		}
 
-		let resolvedMeetingKey = meetingKey;
-		let meetingLocation = "";
-		let meetingName = "";
+		// Jamás usar meeting_key=latest: resolvemos explícitamente el meeting_key oficial desde calendar2026.json
+		const explicitMeetingKey =
+			meetingKeyParam && meetingKeyParam !== "latest" ? meetingKeyParam : null;
+
+		const resolved = await resolveOpenF1SessionsForRound({
+			meetingKey: explicitMeetingKey,
+			date: dateParam,
+			gpName: gpNameParam,
+		});
+
+		const resolvedMeetingKey = resolved.meetingKey;
+		const sessions = resolved.sessions;
+		const meetingLocation =
+			resolved.meeting?.location ||
+			sessions[0]?.location ||
+			resolved.round.Circuit?.Location?.locality ||
+			"";
+		const meetingName =
+			resolved.meeting?.meeting_name ||
+			sessions[0]?.meeting_name ||
+			resolved.round.raceName ||
+			"";
+
 		let raceSessionKey: number | null = null;
 		let qualySessionKey: number | null = null;
 
-		// 1. Obtener información de sesiones del GP desde OpenF1
-		try {
-			const sessionsRes = await fetch(
-				`https://api.openf1.org/v1/sessions?meeting_key=${meetingKey}`,
-				{
-					headers: { "User-Agent": "BlackboxF1/4.1" },
-					next: { revalidate: 60 },
-				}
+		if (Array.isArray(sessions) && sessions.length > 0) {
+			const raceSession = sessions.find(
+				(s: any) => s.session_type === "Race" && !String(s.session_name || "").toLowerCase().includes("sprint")
 			);
-			if (sessionsRes.ok) {
-				const sessions = await sessionsRes.json();
-				if (Array.isArray(sessions) && sessions.length > 0) {
-					resolvedMeetingKey = String(sessions[0].meeting_key || meetingKey);
-					meetingLocation = sessions[0].location || "";
-					meetingName = sessions[0].meeting_name || "";
+			if (raceSession) raceSessionKey = raceSession.session_key;
 
-					const raceSession = sessions.find((s: any) => s.session_type === "Race");
-					if (raceSession) raceSessionKey = raceSession.session_key;
-
-					const qualySession = sessions.find((s: any) => s.session_type === "Qualifying");
-					if (qualySession) qualySessionKey = qualySession.session_key;
-				}
-			}
-		} catch (e) {
-			console.warn("[API Starting Grid] Failed to fetch session info:", e);
+			const qualySession = sessions.find(
+				(s: any) => s.session_type === "Qualifying" && !String(s.session_name || "").toLowerCase().includes("sprint")
+			);
+			if (qualySession) qualySessionKey = qualySession.session_key;
 		}
 
-		// 2. Intentar consultar OpenF1 starting_grid oficial (FIA Document 45 / Final Starting Grid)
+		// 1. Intentar consultar la grilla oficial definitiva publicada por OpenF1 FIA (/v1/starting_grid)
 		if (raceSessionKey) {
 			try {
-				const gridRes = await fetch(
+				const gridRes = await fetchOpenF1WithRetry(
 					`https://api.openf1.org/v1/starting_grid?session_key=${raceSessionKey}`,
-					{
-						headers: { "User-Agent": "BlackboxF1/4.1" },
-						next: { revalidate: 60 },
-					}
+					1,
+					60
 				);
-				if (gridRes.ok) {
+				if (gridRes?.ok) {
 					const gridData = await gridRes.json();
 					if (Array.isArray(gridData) && gridData.length > 0) {
+						const sortedGrid = [...gridData]
+							.filter((g) => g.position && g.driver_number)
+							.sort((a, b) => a.position - b.position);
+
 						return NextResponse.json({
 							available: true,
 							source: "openf1_official",
 							session_key: raceSessionKey,
 							meeting_key: resolvedMeetingKey,
-							grid: gridData.map((item: any) => ({
-								position: item.position,
-								driver_number: String(item.driver_number),
-								lap_duration: item.lap_duration,
+							gp: meetingLocation || meetingName || "Gran Premio",
+							grid: sortedGrid.map((g) => ({
+								position: g.position,
+								driver_number: String(g.driver_number),
 								penalty: null,
 							})),
 						});
 					}
 				}
-			} catch (openF1Err) {
-				console.warn("[API Starting Grid] OpenF1 starting_grid fetch failed:", openF1Err);
+			} catch (e) {
+				console.warn("[API Starting Grid] OpenF1 starting_grid not yet published:", e);
 			}
 		}
 
-		// 3. Chequear si existe un dataset/override provisional para este GP específico
+		// 2. Chequear si existe un dataset/override homologado únicamente para este GP específico (nunca usar "latest")
 		const overrides = startingGridsOverrides as Record<string, any>;
-		let currentOverride = overrides[resolvedMeetingKey] || (meetingKeyParam ? overrides[meetingKeyParam] : null);
+		let currentOverride = resolvedMeetingKey ? overrides[resolvedMeetingKey] : null;
 
-		// Si no se encontró por meeting_key exacto, evaluar buscando por nombre de GP/location
 		if (!currentOverride) {
-			const targetSearch = (gpNameParam || meetingLocation || meetingName || "").toLowerCase();
+			const targetSearch = (gpNameParam || meetingName || meetingLocation || "").toLowerCase();
 			if (targetSearch) {
 				for (const [key, val] of Object.entries(overrides)) {
-					if (key !== "latest" && val?.gp && targetSearch.includes(val.gp.toLowerCase())) {
+					if (key !== "latest" && val?.gp && (targetSearch.includes(val.gp.toLowerCase()) || val.gp.toLowerCase().includes(targetSearch))) {
 						currentOverride = val;
 						break;
 					}
-				}
-			}
-
-			// Solo usar "latest" si coincide con la ubicación o nombre activo (NUNCA retroceder a otro GP)
-			if (!currentOverride && overrides["latest"]) {
-				const latestOverride = overrides["latest"];
-				const latestGp = (latestOverride.gp || "").toLowerCase();
-				if (!targetSearch || latestGp.includes(targetSearch) || targetSearch.includes(latestGp)) {
-					currentOverride = latestOverride;
 				}
 			}
 		}
@@ -119,17 +121,15 @@ export async function GET(req: Request) {
 			});
 		}
 
-		// 4. Derivación automática resiliente a partir de la Clasificación (Qualifying) de OpenF1
+		// 3. Derivación automática a partir de la Clasificación (Qualifying) oficial de este mismo meeting
 		if (qualySessionKey) {
 			try {
-				const posRes = await fetch(
+				const posRes = await fetchOpenF1WithRetry(
 					`https://api.openf1.org/v1/position?session_key=${qualySessionKey}`,
-					{
-						headers: { "User-Agent": "BlackboxF1/4.1" },
-						next: { revalidate: 60 },
-					}
+					1,
+					60
 				);
-				if (posRes.ok) {
+				if (posRes?.ok) {
 					const posData = await posRes.json();
 					if (Array.isArray(posData) && posData.length > 0) {
 						const latestPosByDriver = new Map<string, number>();
@@ -151,7 +151,7 @@ export async function GET(req: Request) {
 								available: true,
 								source: "qualifying_provisional",
 								meeting_key: resolvedMeetingKey,
-								gp: meetingLocation || "Gran Premio",
+								gp: meetingLocation || meetingName || "Gran Premio",
 								notes: "Grilla provisional oficial basada en la Clasificación oficial FIA",
 								grid: derivedGrid,
 							});
@@ -166,6 +166,7 @@ export async function GET(req: Request) {
 		return NextResponse.json({
 			available: false,
 			meeting_key: resolvedMeetingKey,
+			gp: meetingName || resolved.round.raceName,
 			message: "Grilla oficial en proceso de homologación por los comisarios de la FIA",
 		});
 	} catch (err: any) {

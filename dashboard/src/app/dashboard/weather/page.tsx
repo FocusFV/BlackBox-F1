@@ -6,6 +6,9 @@ import Map from "@/components/dashboard/Map";
 import { useDataStore } from "@/stores/useDataStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { simulator } from "@/lib/simulatorFeed";
+import { getNextCalendarSessionSync } from "@/lib/sessionSchedule";
+import { getCircuitDetails } from "@/lib/circuitBackdrops";
+import { translateGpName, translateCountry } from "@/lib/f1Translations";
 
 const WeatherMap = dynamic(
 	() => import("@/app/dashboard/weather/map").then((mod) => mod.WeatherMap),
@@ -28,6 +31,8 @@ export default function WeatherPage() {
 	const mensajesControl = useDataStore((state) => state?.state?.RaceControlMessages?.Messages) ?? [];
 	const sessionInfo = useDataStore((state) => state?.state?.SessionInfo);
 	const infoSesionMilitar = sessionInfo as any;
+	const nextCal = getNextCalendarSessionSync();
+	const calCircuit = getCircuitDetails(nextCal.raceName, nextCal.country, nextCal.circuitId);
 
 	// 🌦️ Telemetría meteorológica de alta precisión (Open-Meteo)
 	const [backupWeather, setBackupWeather] = useState<{
@@ -55,8 +60,8 @@ export default function WeatherPage() {
 				const isSim = typeof window !== "undefined" && (
 					sessionStorage.getItem("f1_pitwall_sim") === "active" || simulator.getActive()
 				);
-				const lat = isSim ? 19.4042 : 36.1147;
-				const lon = isSim ? -99.0907 : -115.173;
+				const lat = isSim ? 19.4042 : (nextCal.lat ?? 24.4672);
+				const lon = isSim ? -99.0907 : (nextCal.lon ?? 54.6031);
 				const res = await fetch(
 					`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation&timezone=auto`
 				);
@@ -115,7 +120,7 @@ export default function WeatherPage() {
 		? "GRAN PREMIO DE LA CIUDAD DE MÉXICO 2026"
 		: infoSesionMilitar?.Meeting?.OfficialName
 		? infoSesionMilitar.Meeting.OfficialName.toUpperCase()
-		: "FORMULA 1 HEINEKEN SILVER LAS VEGAS GRAND PRIX 2026";
+		: `${translateGpName(nextCal.raceName, language).toUpperCase()} 2026`;
 
 	const sesionNombre = isSimActive
 		? "CARRERA"
@@ -127,13 +132,13 @@ export default function WeatherPage() {
 		? "AUTÓDROMO HERMANOS RODRÍGUEZ"
 		: infoSesionMilitar?.Meeting?.Circuit?.ShortName
 		? infoSesionMilitar.Meeting.Circuit.ShortName.toUpperCase()
-		: "LAS VEGAS STRIP CIRCUIT";
+		: (nextCal.circuitName || calCircuit.name).toUpperCase();
 
 	const paisGP = isSimActive
 		? "MÉXICO"
 		: infoSesionMilitar?.Meeting?.Country?.Name
 		? infoSesionMilitar.Meeting.Country.Name.toUpperCase()
-		: "ESTADOS UNIDOS";
+		: translateCountry(nextCal.country || calCircuit.country, language).toUpperCase();
 
 	// 🌡️ Variables climáticas activas (con guardas seguras para evitar errores de lectura)
 	const tempAire = weatherData?.AirTemp ?? backupWeather.airTemp;
@@ -186,7 +191,7 @@ export default function WeatherPage() {
 				<div className="absolute inset-0 bg-[linear-gradient(to_right,#0c0e12_1px,transparent_1px),linear-gradient(to_bottom,#0c0e12_1px,transparent_1px)] bg-[size:1.5rem_1.5rem] opacity-60" />
 				
 				<div className="w-full h-full relative z-10 flex items-center justify-center filter drop-shadow-[0_0_15px_rgba(0,161,155,0.25)]">
-					<Map circuitKey={isSimActive ? 65 : (infoSesionMilitar?.Meeting?.Circuit?.Key || 152)} />
+					<Map circuitKey={isSimActive ? 65 : (infoSesionMilitar?.Meeting?.Circuit?.Key || calCircuit.circuitKey)} />
 				</div>
 
 				<div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-10 bg-black/90 border border-zinc-800 px-2 py-1 sm:px-3 sm:py-1.5 rounded text-[8.5px] min-[360px]:text-[9px] min-[400px]:text-[10px] sm:text-xs text-zinc-300 tracking-normal sm:tracking-widest font-bold shadow-lg backdrop-blur-md whitespace-nowrap">
@@ -294,7 +299,9 @@ export default function WeatherPage() {
 						})
 					) : (
 						<div className="text-center text-zinc-500 text-xs py-4 uppercase tracking-widest font-mono">
-							{isSimActive ? t("weather.monitoring_active_mexico", "Monitoreo meteorológico oficial FIA activo para el Gran Premio de la Ciudad de México. Sin incidentes en pista.") : t("weather.monitoring_active_vegas", "Monitoreo meteorológico oficial FIA activo para el Gran Premio de Las Vegas. Sin incidentes en pista.")}
+							{isSimActive
+								? t("weather.monitoring_active_mexico", "Monitoreo meteorológico oficial FIA activo para el Gran Premio de la Ciudad de México. Sin incidentes en pista.")
+								: t("weather.monitoring_active_gp", "Monitoreo meteorológico oficial FIA activo para {gpName}. Sin incidentes en pista.").replace("{gpName}", translateGpName(nextCal.raceName, language))}
 						</div>
 					)}
 				</div>

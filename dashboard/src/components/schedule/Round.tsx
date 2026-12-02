@@ -20,6 +20,8 @@ import Flag from "@/components/Flag";
 import ResultsModal from "@/components/schedule/ResultsModal";
 import { translateGpName, getCountryCodeForGp, translateCountry, translateSessionName } from "@/lib/f1Translations";
 import { useTranslation } from "@/hooks/useTranslation";
+import { findCalendarRound } from "@/lib/sessionSchedule";
+import { getCircuitDetails } from "@/lib/circuitBackdrops";
 
 type Props = {
 	round: RoundType;
@@ -45,8 +47,10 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 	const [modalOpen, setModalOpen] = useState(false);
 	const patternId = useId();
 
-	const countryCode = countryCodeMap[round.countryName] || getCountryCodeForGp(round.name, round.countryName) || "usa";
+	const countryCode = countryCodeMap[round.countryName] || getCountryCodeForGp(round.name, round.countryName) || "";
 	const translatedCountry = translateCountry(round.countryName, language);
+	const calRound = findCalendarRound({ gpName: round.name });
+	const circuitInfo = getCircuitDetails(round.name, round.countryName, calRound?.Circuit?.circuitId);
 
 	useEffect(() => {
 		setMounted(true);
@@ -140,7 +144,7 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 
 						<div className="flex items-center justify-between sm:justify-start gap-2 mt-1 sm:mt-0.5">
 							<span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">
-								{translatedCountry} · {round.roundNumber ? `${t("schedule_page.round_label", "Ronda")} ${round.roundNumber}` : ""}
+								{translatedCountry} · {calRound?.Circuit?.circuitName || circuitInfo.name} · {round.roundNumber ? `${t("schedule_page.round_label", "Ronda")} ${round.roundNumber}` : ""}
 							</span>
 							{/* Fecha móvil visible y completa sin competir con el título */}
 							<span className="sm:hidden text-[11px] font-black uppercase tracking-wider text-amber-400 font-mono shrink-0">
@@ -149,6 +153,18 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 						</div>
 					</div>
 				</div>
+
+				{/* Miniatura del circuito desde calendar2026 + circuitBackdrops en tarjeta de próxima ronda */}
+				{isTargetRound && !hideBadge && (
+					<div className="hidden md:block relative w-28 h-12 rounded-xl overflow-hidden border border-zinc-800/90 bg-zinc-950 shrink-0 shadow-md">
+						<img
+							src={circuitInfo.imageUrl}
+							alt={calRound?.Circuit?.circuitName || circuitInfo.name}
+							className="w-full h-full object-cover opacity-85"
+						/>
+						<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+					</div>
+				)}
 
 				{/* Fecha en desktop (columna derecha clásica) */}
 				<div className="hidden sm:flex text-right flex-col items-end shrink-0 whitespace-nowrap pl-2">

@@ -173,7 +173,8 @@ export default function ResultsModal({ meetingKey, roundNumber, raceName, countr
 
 			// 2. Fallback con endpoint interno de telemetría de carrera
 			try {
-				const practiceRes = await fetch(`/api/practice?session=RACE`).catch(() => null);
+				const gpQuery = raceName ? `&gp_name=${encodeURIComponent(raceName)}` : "";
+				const practiceRes = await fetch(`/api/practice?session=RACE${gpQuery}`).catch(() => null);
 				if (practiceRes && practiceRes.ok) {
 					const practiceData = await practiceRes.json();
 					if (Array.isArray(practiceData?.results) && practiceData.results.length > 0) {

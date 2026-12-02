@@ -291,11 +291,14 @@ export default function SessionInfo() {
 					}
 				}
 			} catch {
-				const d = new Date();
-				d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7));
-				d.setHours(14, 0, 0, 0);
-				targetDate = d;
-				setCountdown(calcCountdown(targetDate));
+				const fallbackCal = getNextCalendarSessionSync();
+				setNextGpName(translateGpName(fallbackCal.raceName));
+				setNextSessionName(fallbackCal.sessionName);
+				if (fallbackCal.countryCode) setCountryCode(fallbackCal.countryCode);
+				targetDate = fallbackCal.targetDate;
+				if (targetDate) {
+					setCountdown(calcCountdown(targetDate));
+				}
 			}
 
 			if (targetDate) {
@@ -587,8 +590,8 @@ export default function SessionInfo() {
 						type="button"
 						onClick={(e) => {
 							e.stopPropagation();
-							const targetGp = effectiveSimActive ? "Gran Premio de la Ciudad de México" : (session?.Meeting?.Name || "Gran Premio");
-							const targetCountry = effectiveSimActive ? "mex" : (session?.Meeting?.Country?.Code || "usa");
+							const targetGp = effectiveSimActive ? "Gran Premio de la Ciudad de México" : (session?.Meeting?.Name || nextGpName);
+							const targetCountry = effectiveSimActive ? "mex" : (session?.Meeting?.Country?.Code || initialNextSession.countryCode || "");
 							openCircuit(targetGp, targetCountry);
 						}}
 						className="inline-flex items-center gap-1 text-[9px] px-2 py-0.5 rounded bg-zinc-900/90 border border-zinc-800 text-zinc-300 hover:border-amber-500/50 hover:text-amber-300 hover:bg-zinc-800 transition-all font-mono font-bold uppercase shrink-0 shadow-sm active:scale-95 cursor-pointer"

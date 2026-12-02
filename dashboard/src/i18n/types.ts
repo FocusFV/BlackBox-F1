@@ -145,6 +145,10 @@ export interface TranslationDictionary {
 		times_homologation_desc: string;
 		tap_to_view_circuit: string;
 		session_scheduled_title: string;
+		session_not_started: string;
+		session_not_started_desc: string;
+		countdown_to: string;
+		race_date_label: string;
 		official_grid_fia: string;
 		main_straight: string;
 		front_row: string;
@@ -222,6 +226,7 @@ export interface TranslationDictionary {
 		category_label: string;
 		monitoring_active_mexico: string;
 		monitoring_active_vegas: string;
+		monitoring_active_gp: string;
 		radar_compact: string;
 		track_layout_compact: string;
 	};

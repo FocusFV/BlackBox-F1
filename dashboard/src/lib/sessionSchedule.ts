@@ -176,41 +176,77 @@ export function formatCountdown(targetMs: number | null): string {
 
 // 🧠 Contexto inteligente de Fin de Semana vs Entre Semana para ParcFerme y YouTube
 export interface SmartGpContext {
-	isWeekendActive: boolean; // ¿Estamos entre viernes mañana y domingo/lunes madrugada del GP?
+	isWeekendActive: boolean; // ¿Estamos entre miércoles noche previo y domingo/lunes madrugada del GP?
 	round: number;            // Número de ronda activa o última completada
 	raceName: string;         // Nombre del GP (ej: "Mexico City Grand Prix")
 	country: string;          // País (ej: "Mexico")
 	countryCode: string;      // Código para bandera (ej: "mex")
+	circuitId: string;        // Identificador del circuito en calendario (ej: "yas_marina")
+	circuitName: string;      // Nombre oficial del trazado (ej: "Yas Marina Circuit")
+	location: string;         // Ciudad / localidad (ej: "Abu Dhabi")
+	lat?: number;             // Latitud oficial del circuito
+	lon?: number;             // Longitud oficial del circuito
 	stage: "PRE_WEEKEND" | "FRIDAY" | "SATURDAY" | "SUNDAY" | "POST_RACE" | "OFF_WEEK";
 	defaultTab: "FP1" | "FP2" | "FP3" | "QUALY" | "SPRINT" | "SQ" | "RACE";
 	availableTabs: ("FP1" | "FP2" | "FP3" | "QUALY" | "SPRINT" | "SQ" | "RACE")[];
 	hasSprint: boolean;
 	raceDate: string;         // YYYY-MM-DD
+	raceTime?: string;        // HH:MM:SSZ
 	firstPracticeDate: string;// YYYY-MM-DD
 }
 
-function getWednesdayNightPriorMs(fp1DateStr: string, fp1TimeStr?: string): number {
-	const fp1Ms = parseDateToMs(fp1DateStr, fp1TimeStr) || new Date(`${fp1DateStr}T12:00:00Z`).getTime();
-	const d = new Date(fp1Ms);
-	const day = d.getUTCDay(); // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
-	const daysBack = day >= 3 ? day - 3 : day + 4;
-	const wedMs = fp1Ms - daysBack * 86400000;
-	const wedDate = new Date(wedMs);
-	const y = wedDate.getUTCFullYear();
-	const m = String(wedDate.getUTCMonth() + 1).padStart(2, "0");
-	const dt = String(wedDate.getUTCDate()).padStart(2, "0");
-	// Miércoles 20:00 UTC (noche en Europa / tarde en América)
-	return new Date(`${y}-${m}-${dt}T20:00:00Z`).getTime();
+export interface CalendarRaceEntry {
+	season?: string;
+	round: string;
+	raceName: string;
+	date: string;
+	time?: string;
+	Circuit?: {
+		circuitId?: string;
+		circuitName?: string;
+		Location?: {
+			lat?: string;
+			long?: string;
+			locality?: string;
+			country?: string;
+		};
+	};
+	FirstPractice?: { date?: string; time?: string };
+	SecondPractice?: { date?: string; time?: string };
+	ThirdPractice?: { date?: string; time?: string };
+	SprintQualifying?: { date?: string; time?: string };
+	SprintShootout?: { date?: string; time?: string };
+	Sprint?: { date?: string; time?: string };
+	Qualifying?: { date?: string; time?: string };
+}
+
+function getCalendarMetaForRace(race: any) {
+	const calMatch = (calendar2026 as CalendarRaceEntry[]).find(
+		(c) => String(c.round) === String(race?.round) || (race?.date && c.date === race.date)
+	);
+	const circuit = race?.Circuit || calMatch?.Circuit || {};
+	const loc = circuit.Location || calMatch?.Circuit?.Location || {};
+	const latNum = loc.lat ? parseFloat(loc.lat) : NaN;
+	const lonNum = loc.long ? parseFloat(loc.long) : NaN;
+	return {
+		calMatch,
+		circuitId: circuit.circuitId || calMatch?.Circuit?.circuitId || "",
+		circuitName: circuit.circuitName || calMatch?.Circuit?.circuitName || "",
+		location: loc.locality || calMatch?.Circuit?.Location?.locality || "",
+		country: loc.country || calMatch?.Circuit?.Location?.country || "",
+		lat: Number.isFinite(latNum) ? latNum : undefined,
+		lon: Number.isFinite(lonNum) ? lonNum : undefined,
+	};
 }
 
 function resolveSmartGpContextFromRaces(races: any[], now: number = Date.now()): SmartGpContext | null {
 	if (!Array.isArray(races) || races.length === 0) return null;
 
-	// 1. Buscamos si estamos dentro de un fin de semana de GP (desde el miércoles noche previo hasta fin de domingo / lunes mediodía)
+	// 1. Buscamos si estamos dentro de un fin de semana de GP en curso (desde el inicio de FP1 hasta el cierre del domingo/lunes)
 	for (const race of races) {
 		const fp1Date = race.FirstPractice?.date || race.date;
 		const fp1Start = parseDateToMs(race.FirstPractice?.date, race.FirstPractice?.time) || new Date(`${fp1Date}T12:00:00Z`).getTime();
-		const weekendStart = getWednesdayNightPriorMs(fp1Date, race.FirstPractice?.time);
+		const weekendStart = fp1Start;
 		const raceStart = parseDateToMs(race.date, race.time || "14:00:00Z");
 		const weekendEnd = (raceStart || new Date(`${race.date}T23:59:59Z`).getTime()) + 14 * 3600 * 1000;
 
@@ -271,18 +307,25 @@ function resolveSmartGpContextFromRaces(races: any[], now: number = Date.now()):
 			}
 
 			const defaultTab = availableTabs[availableTabs.length - 1];
+			const meta = getCalendarMetaForRace(race);
 
 			return {
 				isWeekendActive: true,
 				round: parseInt(race.round, 10),
 				raceName: race.raceName,
-				country: race.Circuit?.Location?.country || "",
-				countryCode: getCountryCodeForGp(race.raceName, race.Circuit?.Location?.country) || "",
+				country: meta.country,
+				countryCode: getCountryCodeForGp(race.raceName, meta.country) || "",
+				circuitId: meta.circuitId,
+				circuitName: meta.circuitName,
+				location: meta.location,
+				lat: meta.lat,
+				lon: meta.lon,
 				stage,
 				defaultTab,
 				availableTabs,
 				hasSprint,
 				raceDate: race.date,
+				raceTime: race.time || calMatch?.time,
 				firstPracticeDate: fp1Date,
 			};
 		}
@@ -299,6 +342,7 @@ function resolveSmartGpContextFromRaces(races: any[], now: number = Date.now()):
 
 	if (lastCompleted) {
 		const calMatch = (calendar2026 as any[]).find((c: any) => String(c.round) === String(lastCompleted.round));
+		const meta = getCalendarMetaForRace(lastCompleted);
 		const isSprint = Boolean(
 			lastCompleted.Sprint ||
 			lastCompleted.SprintQualifying ||
@@ -314,13 +358,19 @@ function resolveSmartGpContextFromRaces(races: any[], now: number = Date.now()):
 			isWeekendActive: false,
 			round: parseInt(lastCompleted.round, 10),
 			raceName: lastCompleted.raceName,
-			country: lastCompleted.Circuit?.Location?.country || "",
-			countryCode: getCountryCodeForGp(lastCompleted.raceName, lastCompleted.Circuit?.Location?.country) || "",
+			country: meta.country,
+			countryCode: getCountryCodeForGp(lastCompleted.raceName, meta.country) || "",
+			circuitId: meta.circuitId,
+			circuitName: meta.circuitName,
+			location: meta.location,
+			lat: meta.lat,
+			lon: meta.lon,
 			stage: "OFF_WEEK",
 			defaultTab: "RACE",
 			availableTabs: allTabs,
 			hasSprint: isSprint,
 			raceDate: lastCompleted.date,
+			raceTime: lastCompleted.time || calMatch?.time,
 			firstPracticeDate: lastCompleted.FirstPractice?.date || lastCompleted.date,
 		};
 	}
@@ -333,25 +383,40 @@ export function getCalendarGpContextSync(now: number = Date.now()): SmartGpConte
 	if (resolved) return resolved;
 
 	const firstRace = (calendar2026 as any[])[0];
+	const meta = getCalendarMetaForRace(firstRace);
 	return {
 		isWeekendActive: false,
 		round: parseInt(firstRace?.round || "1", 10),
 		raceName: firstRace?.raceName || "Formula 1 Grand Prix",
-		country: firstRace?.Circuit?.Location?.country || "",
-		countryCode: getCountryCodeForGp(firstRace?.raceName, firstRace?.Circuit?.Location?.country) || "",
+		country: meta.country,
+		countryCode: getCountryCodeForGp(firstRace?.raceName, meta.country) || "",
+		circuitId: meta.circuitId,
+		circuitName: meta.circuitName,
+		location: meta.location,
+		lat: meta.lat,
+		lon: meta.lon,
 		stage: "OFF_WEEK",
 		defaultTab: "RACE",
 		availableTabs: ["FP1", "FP2", "FP3", "QUALY", "RACE"],
 		hasSprint: false,
 		raceDate: firstRace?.date || "",
+		raceTime: firstRace?.time,
 		firstPracticeDate: firstRace?.FirstPractice?.date || firstRace?.date || "",
 	};
 }
 
 export function getNextCalendarSessionSync(now: number = Date.now()): {
+	round: number;
 	raceName: string;
 	country: string;
 	countryCode: string;
+	circuitId: string;
+	circuitName: string;
+	location: string;
+	raceDate: string;
+	firstPracticeDate: string;
+	lat?: number;
+	lon?: number;
 	sessionName: string;
 	targetDate: Date | null;
 } {
@@ -381,25 +446,102 @@ export function getNextCalendarSessionSync(now: number = Date.now()): {
 			.sort((a, b) => a.ms - b.ms);
 
 		const upcoming = candidateDefs.find((s) => s.ms > now) || candidateDefs[candidateDefs.length - 1];
-		const country = race.Circuit?.Location?.country || "";
+		const meta = getCalendarMetaForRace(race);
 		return {
+			round: parseInt(race.round, 10) || 1,
 			raceName: race.raceName,
-			country,
-			countryCode: getCountryCodeForGp(race.raceName, country) || "",
+			country: meta.country,
+			countryCode: getCountryCodeForGp(race.raceName, meta.country) || "",
+			circuitId: meta.circuitId,
+			circuitName: meta.circuitName,
+			location: meta.location,
+			raceDate: race.date || "",
+			firstPracticeDate: race.FirstPractice?.date || race.date || "",
+			lat: meta.lat,
+			lon: meta.lon,
 			sessionName: upcoming?.name || "Práctica 1",
 			targetDate: upcoming ? new Date(upcoming.ms) : null,
 		};
 	}
 
 	const lastRace = races[races.length - 1];
-	const country = lastRace?.Circuit?.Location?.country || "";
+	const meta = getCalendarMetaForRace(lastRace);
 	return {
+		round: parseInt(lastRace?.round, 10) || races.length,
 		raceName: lastRace?.raceName || "Formula 1 Grand Prix",
-		country,
-		countryCode: getCountryCodeForGp(lastRace?.raceName, country) || "",
+		country: meta.country,
+		countryCode: getCountryCodeForGp(lastRace?.raceName, meta.country) || "",
+		circuitId: meta.circuitId,
+		circuitName: meta.circuitName,
+		location: meta.location,
+		raceDate: lastRace?.date || "",
+		firstPracticeDate: lastRace?.FirstPractice?.date || lastRace?.date || "",
+		lat: meta.lat,
+		lon: meta.lon,
 		sessionName: "Gran Premio (Carrera)",
 		targetDate: null,
 	};
+}
+
+export function findCalendarRound(options?: {
+	date?: string | null;
+	gpName?: string | null;
+	now?: number;
+}): CalendarRaceEntry {
+	const races = calendar2026 as CalendarRaceEntry[];
+	const cleanDate = options?.date?.trim();
+	if (cleanDate) {
+		const byExactDate = races.find(
+			(r) =>
+				r.date === cleanDate ||
+				r.FirstPractice?.date === cleanDate ||
+				r.SecondPractice?.date === cleanDate ||
+				r.ThirdPractice?.date === cleanDate ||
+				r.Qualifying?.date === cleanDate ||
+				r.Sprint?.date === cleanDate ||
+				r.SprintQualifying?.date === cleanDate
+		);
+		if (byExactDate) return byExactDate;
+
+		const targetMs = new Date(`${cleanDate}T12:00:00Z`).getTime();
+		if (!isNaN(targetMs)) {
+			const byRange = races.find((r) => {
+				const fp1Str = r.FirstPractice?.date || r.date;
+				const fp1Ms = new Date(`${fp1Str}T00:00:00Z`).getTime();
+				const raceMs = new Date(`${r.date}T23:59:59Z`).getTime();
+				return targetMs >= fp1Ms - 2 * 86400000 && targetMs <= raceMs + 2 * 86400000;
+			});
+			if (byRange) return byRange;
+		}
+	}
+
+	const cleanGp = options?.gpName?.toLowerCase().trim();
+	if (cleanGp) {
+		const byName = races.find((r) => {
+			const rName = r.raceName.toLowerCase();
+			const loc = (r.Circuit?.Location?.locality || "").toLowerCase();
+			const country = (r.Circuit?.Location?.country || "").toLowerCase();
+			const cId = (r.Circuit?.circuitId || "").toLowerCase();
+			return (
+				cleanGp.includes(rName) ||
+				rName.includes(cleanGp) ||
+				(loc && cleanGp.includes(loc)) ||
+				(country && cleanGp.includes(country)) ||
+				(cId && cleanGp.includes(cId)) ||
+				(cleanGp.includes("abu dabi") && rName.includes("abu dhabi")) ||
+				(cleanGp.includes("baréin") && rName.includes("bahrain")) ||
+				(cleanGp.includes("españa") && rName.includes("spain")) ||
+				(cleanGp.includes("países bajos") && rName.includes("dutch")) ||
+				(cleanGp.includes("reino unido") && rName.includes("british")) ||
+				(cleanGp.includes("estados unidos") && rName.includes("united states")) ||
+				(cleanGp.includes("ciudad de méxico") && rName.includes("mexico"))
+			);
+		});
+		if (byName) return byName;
+	}
+
+	const ctx = getCalendarGpContextSync(options?.now ?? Date.now());
+	return races.find((r) => String(r.round) === String(ctx.round)) || races[races.length - 1];
 }
 
 export async function getSmartGpContext(): Promise<SmartGpContext> {
@@ -412,11 +554,17 @@ export async function getSmartGpContext(): Promise<SmartGpContext> {
 			raceName: "Mexico City Grand Prix",
 			country: "Mexico",
 			countryCode: "mex",
+			circuitId: "rodriguez",
+			circuitName: "Autódromo Hermanos Rodríguez",
+			location: "Mexico City",
+			lat: 19.4042,
+			lon: -99.0907,
 			stage: "SUNDAY",
 			defaultTab: "RACE",
 			availableTabs: ["FP1", "FP2", "FP3", "QUALY", "RACE"],
 			hasSprint: false,
 			raceDate: "2026-10-25",
+			raceTime: "20:00:00Z",
 			firstPracticeDate: "2026-10-23",
 		};
 	}

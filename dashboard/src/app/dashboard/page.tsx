@@ -42,6 +42,7 @@ import {
 	getUpcomingSessions,
 	evaluateSessionStatus,
 	formatCountdown,
+	getCalendarGpContextSync,
 	type ScheduleSession,
 	type SessionStatusResult,
 } from "@/lib/sessionSchedule";
@@ -73,10 +74,13 @@ export default function Page() {
 	const closeH2H = useHeadToHeadStore((state) => state.close);
 
 	// 🛰️ Modo Cinemático de Circuito Aéreo (pantalla completa sin resultados)
+	const calendarCtx = getCalendarGpContextSync();
+	const defaultGpName = translateGpName(calendarCtx.raceName);
+	const defaultCountryCode = calendarCtx.countryCode || "";
 	const [isCinematicTrackMode, setIsCinematicTrackMode] = useState(false);
 	const [activeCircuit, setActiveCircuit] = useState<{ gpName?: string; country?: string }>({
-		gpName: session?.Meeting?.Name ? translateGpName(session.Meeting.Name) : "Gran Premio de Las Vegas",
-		country: session?.Meeting?.Country?.Name ? (getCountryCodeForGp(session.Meeting.Name, session.Meeting.Country.Name) || "usa") : "usa",
+		gpName: session?.Meeting?.Name ? translateGpName(session.Meeting.Name) : defaultGpName,
+		country: session?.Meeting?.Country?.Name ? (getCountryCodeForGp(session.Meeting.Name, session.Meeting.Country.Name) || defaultCountryCode) : defaultCountryCode,
 	});
 
 	// 🛰️ Sincronización inteligente con Zustand Circuit Store (INFO CIRCUITO)
@@ -362,7 +366,7 @@ export default function Page() {
 								<div className="flex flex-col">
 									<span className="text-[10px] font-black uppercase tracking-widest text-amber-400 font-mono">{t("dashboard.session_finished", "SESIÓN FINALIZADA")}</span>
 									<span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white font-mono">
-										{t("dashboard.final_results_of", "RESULTADOS FINALES DE {session} {country}").replace("{session}", session?.Name ? translateSessionName(session.Name, language) : t("dashboard.session_word", "SESIÓN")).replace("{country}", session?.Meeting?.Country?.Name ? translateCountry(session.Meeting.Country.Name, language) : translateCountry("MÉXICO", language))}
+										{t("dashboard.final_results_of", "RESULTADOS FINALES DE {session} {country}").replace("{session}", session?.Name ? translateSessionName(session.Name, language) : t("dashboard.session_word", "SESIÓN")).replace("{country}", session?.Meeting?.Country?.Name ? translateCountry(session.Meeting.Country.Name, language) : translateCountry(calendarCtx.country || "", language))}
 									</span>
 								</div>
 							</div>
@@ -419,8 +423,8 @@ export default function Page() {
 			{/* 🛰️ Overlay Cinemático de Circuito Aéreo (Siempre accesible, incluso en sesión activa) */}
 			{isCinematicTrackMode && (
 				<CircuitBackdrop
-					gpName={circuitStoreGpName || activeCircuit?.gpName || session?.Meeting?.Name || "Gran Premio de Las Vegas"}
-					country={circuitStoreCountry || activeCircuit?.country || session?.Meeting?.Country?.Code || session?.Meeting?.Country?.Name || "usa"}
+					gpName={circuitStoreGpName || activeCircuit?.gpName || session?.Meeting?.Name || defaultGpName}
+					country={circuitStoreCountry || activeCircuit?.country || session?.Meeting?.Country?.Code || session?.Meeting?.Country?.Name || defaultCountryCode}
 					isCinematic={isCinematicTrackMode}
 					onToggleCinematic={() => {
 						setIsCinematicTrackMode(false);
@@ -442,8 +446,8 @@ export default function Page() {
 					{/* 🏎️ Fondo inteligente del circuito aéreo (detrás de Parque Cerrado cuando no está en modo cinemático) */}
 					{!isCinematicTrackMode && (
 						<CircuitBackdrop
-							gpName={activeCircuit?.gpName || session?.Meeting?.Name || "Gran Premio de Las Vegas"}
-							country={activeCircuit?.country || session?.Meeting?.Country?.Name || "usa"}
+							gpName={activeCircuit?.gpName || session?.Meeting?.Name || defaultGpName}
+							country={activeCircuit?.country || session?.Meeting?.Country?.Name || defaultCountryCode}
 							isCinematic={false}
 							onToggleCinematic={() => {
 								setIsCinematicTrackMode(true);

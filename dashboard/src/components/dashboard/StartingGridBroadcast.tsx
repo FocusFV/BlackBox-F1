@@ -6,6 +6,7 @@ import { useDriverModalStore } from "@/stores/useDriverModalStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { isFavoriteDriver, DRIVER_NUMBER_TO_TLA } from "@/lib/favoriteDriver";
 import { getCountryCodeForGp } from "@/lib/f1Translations";
+import { getCalendarGpContextSync } from "@/lib/sessionSchedule";
 import Flag from "@/components/Flag";
 import { triggerHaptic } from "@/lib/haptics";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -249,7 +250,7 @@ export const StartingGridBroadcast: React.FC<StartingGridBroadcastProps> = ({
 	const leftColumn = sorted.filter((_, idx) => idx % 2 === 0);
 	const rightColumn = sorted.filter((_, idx) => idx % 2 === 1);
 
-	const resolvedCountry = countryCode || getCountryCodeForGp(gpName) || "usa";
+	const resolvedCountry = countryCode || getCountryCodeForGp(gpName) || getCalendarGpContextSync().countryCode || "";
 
 	return (
 		<div className="w-full flex gap-3 sm:gap-4 lg:gap-5 items-stretch select-none font-mono">

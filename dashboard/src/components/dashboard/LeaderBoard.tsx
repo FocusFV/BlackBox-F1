@@ -11,12 +11,15 @@ import { sortPos } from "@/lib/sorting";
 import { parseLapTimeToMs } from "@/lib/lapTime";
 
 import Driver from "@/components/driver/Driver";
+import { PreSessionEmptyState } from "@/components/dashboard/PreSessionEmptyState";
+import { simulator } from "@/lib/simulatorFeed";
 
 export default function LeaderBoard() {
     const { t, language } = useTranslation();
     const drivers = useDataStore(({ state }) => state?.DriverList);
     const driversTiming = useDataStore(({ state }) => state?.TimingData);
     const session = useDataStore(({ state }) => state?.SessionInfo);
+    const sessionStatus = useDataStore(({ state }) => state?.SessionStatus?.Status);
     const lapCount = useDataStore(({ state }) => state?.LapCount);
     const sessionPart = useDataStore(({ state }) => state?.TimingData?.SessionPart);
 
@@ -29,28 +32,40 @@ export default function LeaderBoard() {
 
     const showTableHeader = useSettingsStore((state) => state.tableHeaders);
 
+    const isSimActive =
+        simulator.getActive() ||
+        (typeof window !== "undefined" && sessionStorage.getItem("f1_pitwall_sim") === "active");
+
+    const sessionEndMs = session?.EndDate ? new Date(session.EndDate).getTime() : NaN;
+    const isStaleArchivedSession = Boolean(
+        !isSimActive &&
+        (session?.ArchiveStatus?.Status === "Complete" || sessionStatus === "Finalised" || sessionStatus === "Ends") &&
+        Number.isFinite(sessionEndMs) &&
+        Date.now() - sessionEndMs > 2 * 3600 * 1000
+    );
+
+    const validDrivers =
+        !isStaleArchivedSession && drivers && driversTiming && driversTiming.Lines
+            ? Object.entries(driversTiming.Lines)
+                  .map(([key, timingDriver]: [string, any]) => ({
+                      ...timingDriver,
+                      resolvedNumber: timingDriver?.RacingNumber ?? timingDriver?.Line ?? key,
+                  }))
+                  .filter((timingDriver: any) => Boolean(drivers[timingDriver.resolvedNumber]))
+            : [];
+
+    if (!drivers || !driversTiming || isStaleArchivedSession || validDrivers.length === 0) {
+        return <PreSessionEmptyState />;
+    }
+
     return (
         <div className="flex w-fit min-w-full max-w-full flex-col gap-0.5">
             {showTableHeader && <TableHeaders />}
-
-            {(!drivers || !driversTiming) &&
-                new Array(20).fill("").map((_, index) => <SkeletonDriver key={`driver.loading.${index}`} />)}
 
             <LayoutGroup key="drivers">
                 {drivers && driversTiming && driversTiming.Lines && (
                     <AnimatePresence>
                         {(() => {
-                            // 1. Filtrar solo pilotos que existan en la lista oficial de la sesión
-                            const validDrivers = Object.entries(driversTiming.Lines)
-                                .map(([key, timingDriver]: [string, any]) => ({
-                                    ...timingDriver,
-                                    resolvedNumber: timingDriver?.RacingNumber ?? timingDriver?.Line ?? key,
-                                }))
-                                .filter((timingDriver: any) => {
-                                    const driverInfo = drivers[timingDriver.resolvedNumber];
-                                    return Boolean(driverInfo);
-                                });
-
                             // 2. Si hay más de 22 pilotos (por ejemplo, si coincidieron pilotos de prueba y titulares por datos heredados),
                             // agrupamos por escudería y tomamos como máximo 2 monoplazas activos por equipo (regla FIA 2026: 11 equipos x 2 autos = 22)
                             const teamCounts: Record<string, number> = {};
@@ -193,69 +208,6 @@ const TableHeaders = () => {
                 <p className="w-[4.85rem] text-center">S3</p>
             </div>
             {carMetrics && <p className="pl-1">{t("telemetry.telemetry_title", "TELEMETRÍA")}</p>}
-        </div>
-    );
-};
-
-const SkeletonDriver = () => {
-    const isSimActive = typeof window !== "undefined" && (sessionStorage.getItem("f1_pitwall_sim") === "active");
-    const carMetrics = useSettingsStore((state) => state.carMetrics) || isSimActive;
-
-    const animateClass = "h-8 animate-pulse rounded-md bg-zinc-800";
-
-    return (
-        <div
-            className="grid items-center gap-2 p-1.5"
-            style={{
-                gridTemplateColumns: carMetrics
-                    ? "5.5rem 3.8rem 5.5rem 4rem 5.5rem 6.2rem auto 13rem"
-                    : "5.5rem 3.8rem 5.5rem 4rem 5.5rem 6.2rem auto",
-            }}
-        >
-            <div className={animateClass} style={{ width: "100%" }} />
-
-            <div className={animateClass} style={{ width: "100%" }} />
-
-            <div className="flex w-full gap-2">
-                <div className={clsx(animateClass, "w-8")} />
-
-                <div className="flex flex-1 flex-col gap-1">
-                    <div className={clsx(animateClass, "h-4!")} />
-                    <div className={clsx(animateClass, "h-3! w-2/3")} />
-                </div>
-            </div>
-
-            {new Array(2).fill(null).map((_, index) => (
-                <div className="flex w-full flex-col gap-1" key={`skeleton.${index}`}>
-                    <div className={clsx(animateClass, "h-4!")} />
-                    <div className={clsx(animateClass, "h-3! w-2/3")} />
-                </div>
-            ))}
-
-            <div className="flex w-full flex-col gap-1">
-                <div className={clsx(animateClass, "h-3! w-4/5")} />
-                <div className={clsx(animateClass, "h-4!")} />
-            </div>
-
-            <div className="flex w-full gap-1">
-                {new Array(3).fill(null).map((_, index) => (
-                    <div className="flex w-full flex-col gap-1" key={`skeleton.sector.${index}`}>
-                        <div className={clsx(animateClass, "h-4!")} />
-                        <div className={clsx(animateClass, "h-3! w-2/3")} />
-                    </div>
-                ))}
-            </div>
-
-            {carMetrics && (
-                <div className="flex w-full gap-2">
-                    <div className={clsx(animateClass, "w-8")} />
-
-                    <div className="flex flex-1 flex-col gap-1">
-                        <div className={clsx(animateClass, "h-1/2!")} />
-                        <div className={clsx(animateClass, "h-1/2!")} />
-                    </div>
-                </div>
-            )}
         </div>
     );
 };
