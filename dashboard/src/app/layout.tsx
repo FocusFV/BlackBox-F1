@@ -66,14 +66,6 @@ export default function RootLayout({ children }: Props) {
 					<SupportModal />
 				</OledModeProvider>
 
-				{/* 📊 Cloudflare Web Analytics (Cookieless, 100% Ilimitado y Preciso para SPA) */}
-				{process.env.NODE_ENV !== "development" && (
-					<Script
-						strategy="afterInteractive"
-						src="https://static.cloudflareinsights.com/beacon.min.js"
-						data-cf-beacon={JSON.stringify({ token: "1719a9cfc7d848418fbb58f3bbc4f7f3" })}
-					/>
-				)}
 				<PwaRegister />
 			</body>
 		</html>
