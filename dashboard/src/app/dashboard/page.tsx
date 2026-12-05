@@ -106,8 +106,6 @@ export default function Page() {
 		}
 	}, [isCinematicTrackMode, isCircuitOpen, closeCircuitStore]);
 
-	// 🎬 Transición cinemática de Parque Cerrado a Telemetría en Vivo
-	const [isTransitioningToLive, setIsTransitioningToLive] = useState(false);
 	const [currentTime, setCurrentTime] = useState<number>(0);
 
 	// 🔒 SWITCH EXCLUSIVO PARA DESARROLLO LOCAL (Inexistente e inaccesible en producción/Vercel)
@@ -163,7 +161,6 @@ export default function Page() {
 		const timer = setInterval(() => setCurrentTime(Date.now()), 5000);
 		return () => clearInterval(timer);
 	}, []);
-	const prevShowTelemetryRef = useRef<boolean | null>(null);
 
 	useEffect(() => {
 		let isMounted = true;
@@ -308,47 +305,8 @@ export default function Page() {
 		? devMode === "telemetry"
 		: (isSimActive || isLiveAuto);
 
-	// 🎬 Detectar cambio de Parque Cerrado a Telemetría en Vivo para lanzar la animación
-	useEffect(() => {
-		if (prevShowTelemetryRef.current === false && showTelemetry === true) {
-			setIsTransitioningToLive(true);
-			triggerHaptic("heavy");
-			const timer = setTimeout(() => {
-				setIsTransitioningToLive(false);
-			}, 1100);
-			return () => clearTimeout(timer);
-		}
-		prevShowTelemetryRef.current = showTelemetry;
-	}, [showTelemetry]);
-
 	return (
 		<div className="flex w-full max-w-full overflow-x-hidden flex-col gap-4 px-4 py-4 text-zinc-100 relative">
-			{/* 🎬 OVERLAY DE TRANSICIÓN CINEMÁTICA A TELEMETRÍA EN VIVO */}
-			{isTransitioningToLive && (
-				<div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 backdrop-blur-xl animate-fade-in font-mono select-none px-4">
-					<div className="relative flex flex-col items-center max-w-md w-full text-center">
-						<div className="relative w-20 h-20 rounded-2xl bg-gradient-to-b from-emerald-950/80 to-zinc-950 border border-emerald-400/60 flex items-center justify-center mb-6 text-emerald-400 shadow-[0_0_50px_rgba(16,185,129,0.4)]">
-							<div className="absolute inset-0 rounded-2xl border-2 border-emerald-400/80 animate-ping pointer-events-none" />
-							<Radio className="w-10 h-10 animate-pulse text-emerald-300" />
-						</div>
-
-						<span className="text-xs font-black text-emerald-400 uppercase tracking-widest flex items-center gap-2 mb-2">
-							<span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-							{t("dashboard.pitwall_link_realtime", "ENLACE PIT-WALL EN TIEMPO REAL")}
-						</span>
-
-						<h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white mb-2">{t("dashboard.syncing_live_telemetry", "SINCRONIZANDO TELEMETRÍA EN VIVO")}</h2>
-
-						<p className="text-xs text-zinc-400 mb-6 font-sans">
-							{translateSessionName(scheduleStatus.activeSessionName || session?.Name || "Sesión Oficial", language)} • {session?.Meeting?.Country?.Name ? translateCountry(session.Meeting.Country.Name, language) : "FÓRMULA 1"}
-						</p>
-
-						<div className="w-full bg-zinc-900 h-2 rounded-full overflow-hidden border border-zinc-800 shadow-inner">
-							<div className="bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 h-full w-full animate-pulse" />
-						</div>
-					</div>
-				</div>
-			)}
 			{showTelemetry && (
 				<>
 					{/* 🏎️ Barra de estado HUD en Vivo o Resultados Finales */}
