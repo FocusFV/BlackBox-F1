@@ -49,12 +49,16 @@ import {
 
 export default function Page() {
 	const { t, language } = useTranslation();
-	const dataStore = useDataStore();
-
-	const session = dataStore.state?.SessionInfo;
-	const lapCount = dataStore.state?.LapCount;
-	const sessionStatus = dataStore.state?.SessionStatus?.Status;
-	const trackStatus = dataStore.state?.TrackStatus?.Status;
+	const session = useDataStore((s) => s.state?.SessionInfo);
+	const lapCount = useDataStore((s) => s.state?.LapCount);
+	const sessionStatus = useDataStore((s) => s.state?.SessionStatus?.Status);
+	const sessionStatusStarted = useDataStore((s) => (s.state?.SessionStatus as any)?.Started);
+	const trackStatus = useDataStore((s) => s.state?.TrackStatus?.Status);
+	const heartbeatUtc = useDataStore((s) => s.state?.Heartbeat?.Utc);
+	const sessionPartRaw = useDataStore((s) => s.state?.TimingData?.SessionPart);
+	const hasTimingData = useDataStore((s) => Boolean(s.state?.TimingData?.Lines && Object.keys(s.state.TimingData.Lines).length > 0));
+	const hasCarData = useDataStore((s) => Boolean(s.carsData && Object.keys(s.carsData).length > 0));
+	const hasPositionData = useDataStore((s) => Boolean(s.positions && Object.keys(s.positions).length > 0));
 
 	// 📅 Detección de calendario inteligente
 	const [sessions, setSessions] = useState<ScheduleSession[]>([]);
@@ -207,19 +211,10 @@ export default function Page() {
 	}, [isCinematicTrackMode]);
 
 	// 📡 Verificamos flujo de datos reales de telemetría
-	const hasTimingData = Boolean(
-		dataStore.state?.TimingData?.Lines && Object.keys(dataStore.state.TimingData.Lines).length > 0
-	);
-	const hasCarData = Boolean(
-		dataStore.carsData && Object.keys(dataStore.carsData).length > 0
-	);
-	const hasPositionData = Boolean(
-		dataStore.positions && Object.keys(dataStore.positions).length > 0
-	);
 	const hasLiveTelemetry = hasTimingData || hasCarData || hasPositionData;
 
-	const isQualy = session?.Name?.toLowerCase().includes("qual") || Boolean(dataStore.state?.TimingData?.SessionPart);
-	const sessionPart = dataStore.state?.TimingData?.SessionPart || 1;
+	const isQualy = session?.Name?.toLowerCase().includes("qual") || Boolean(sessionPartRaw);
+	const sessionPart = sessionPartRaw || 1;
 	const isQualyEarlyPart = Boolean(
 		isQualy &&
 		sessionPart < 3 &&
@@ -268,9 +263,9 @@ export default function Page() {
 
 	// Telemetría con heartbeat activo en los últimos 8 minutos (descarta datos viejos cacheados)
 	const isRecentHeartbeat = Boolean(
-		dataStore.state?.Heartbeat?.Utc &&
+		heartbeatUtc &&
 		currentTime > 0 &&
-		Math.abs(currentTime - new Date(dataStore.state.Heartbeat.Utc).getTime()) < 8 * 60 * 1000
+		Math.abs(currentTime - new Date(heartbeatUtc).getTime()) < 8 * 60 * 1000
 	);
 
 	const isTrackActive = Boolean(
@@ -286,7 +281,7 @@ export default function Page() {
 		sessionStatus === "Aborted" ||
 		sessionStatus === "Suspended" ||
 		(session as any)?.SessionStatus === "Started" ||
-		(dataStore.state?.SessionStatus as any)?.Started === "Started";
+		sessionStatusStarted === "Started";
 
 	// 🏎️ Sesión activa transmitida por la F1 oficial (incluso con bandera roja, pausa o demora por lluvia)
 	const isF1ActiveSession = Boolean(

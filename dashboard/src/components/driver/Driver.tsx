@@ -4,9 +4,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useHeadToHeadStore } from "@/stores/useHeadToHeadStore";
 import { useDriverModalStore } from "@/stores/useDriverModalStore";
 
-import { useMemo, startTransition } from "react";
+import { memo, useMemo, startTransition } from "react";
 import clsx from "clsx";
-import { motion } from "motion/react";
 
 import type { Driver, TimingDataDriver } from "@/types/state.type";
 
@@ -14,7 +13,7 @@ import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useDataStore } from "@/stores/useDataStore";
 import { triggerHaptic } from "@/lib/haptics";
 import { resolveDriverColor } from "@/lib/teamcolors";
-import { parseLapTimeToMs, getFastestLapInSession } from "@/lib/lapTime";
+import { parseLapTimeToMs } from "@/lib/lapTime";
 import { isFavoriteDriver } from "@/lib/favoriteDriver";
 import { isDriverFinished } from "@/lib/driverFinished";
 
@@ -35,6 +34,7 @@ type Props = {
 	teamColor?: string; // 🌟 LE AGREGAMOS EL '?' ACÁ PARA HACERLA OPCIONAL
 	cumulativeGap?: string;
 	intervalGap?: string;
+	sessionFastestMs?: number | null;
 };
 
 const inDangerZone = (position: number, sessionPart: number) => {
@@ -49,8 +49,8 @@ const inDangerZone = (position: number, sessionPart: number) => {
 	}
 };
 
-export default function Driver({
- driver, timingDriver, position, teamColor, cumulativeGap, intervalGap }: Props) {
+function DriverComponent({
+ driver, timingDriver, position, teamColor, cumulativeGap, intervalGap, sessionFastestMs = null }: Props) {
 	const { t } = useTranslation();
 	const session = useDataStore((state) => state.state?.SessionInfo);
 	const lapCount = useDataStore((state) => state.state?.LapCount);
@@ -88,11 +88,6 @@ export default function Driver({
 		currentLap: lapCount?.CurrentLap,
 		raceControlMessages,
 	});
-
-	// 🟣 VUELTA RÁPIDA REAL Y VERIFICADA DE LA SESIÓN:
-	// Buscamos el mejor tiempo absoluto de la sesión en toda la grilla para evitar que deltas residuales pinten de lila a pilotos lentos
-	const allTimingLines = useDataStore((state) => state.state?.TimingData?.Lines);
-	const sessionFastestMs = useMemo(() => getFastestLapInSession(allTimingLines), [allTimingLines]);
 
 	const driverBestMs = parseLapTimeToMs(timingDriver.BestLapTime?.Value);
 	const hasFastest = Boolean(
@@ -208,9 +203,7 @@ export default function Driver({
 	}
 
 	return (
-		<motion.div
-			layout="position"
-			whileHover={{ x: 3 }}
+		<div
 			onClick={() => {
 				triggerHaptic("medium");
 				startTransition(() => {
@@ -224,7 +217,7 @@ export default function Driver({
 				});
 			}}
 			className={clsx(
-				"group/driver flex flex-col gap-1 rounded-lg select-none transition-all duration-200 cursor-pointer border bg-zinc-950/40 border-zinc-900/60 hover:border-zinc-700/70 hover:bg-zinc-900/50",
+				"group/driver flex flex-col gap-1 rounded-lg select-none transition-colors duration-150 hover:translate-x-[3px] cursor-pointer border bg-zinc-950/40 border-zinc-900/60 hover:border-zinc-700/70 hover:bg-zinc-900/50",
 				isCompact ? "p-1" : "p-1.5",
 				{
 					"opacity-40 grayscale": isEliminated || timingDriver.Retired || timingDriver.Stopped,
@@ -344,6 +337,8 @@ export default function Driver({
 					)
 				)}
 			</div>
-		</motion.div>
+		</div>
 	);
 }
+
+export default memo(DriverComponent);

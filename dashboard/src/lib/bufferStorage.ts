@@ -40,14 +40,14 @@ export function saveBuffersToStorage(
 			buffers: {},
 		};
 
-		// 1. Guardar los buffers de estado (TimingData, TrackStatus, Clock, etc.)
+		// 1. Guardar solo el último frame vigente de cada buffer de estado (evita serializar decenas de MB y congelar el hilo principal)
 		for (const [key, b] of Object.entries(buffers)) {
 			if (typeof b?.getFrames === "function") {
 				const frames = b.getFrames();
 				if (Array.isArray(frames) && frames.length > 0) {
-					const recent = frames.filter((f) => f && f.timestamp >= cutoff);
-					if (recent.length > 0) {
-						payload.buffers[key] = recent;
+					const latestFrame = frames[frames.length - 1];
+					if (latestFrame && latestFrame.timestamp >= cutoff) {
+						payload.buffers[key] = [latestFrame];
 					}
 				}
 			}

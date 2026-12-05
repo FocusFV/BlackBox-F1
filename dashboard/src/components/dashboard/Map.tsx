@@ -374,8 +374,8 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 
 			<path className="stroke-zinc-950" strokeWidth={340} strokeLinejoin="round" fill="transparent" d={`M${points[0].x},${points[0].y} ${points.map((point) => `L${point.x},${point.y}`).join(" ")}`} />
 			
-			{/* CAPA DE PISTA: Renderizada con filtro neón para darle volumen de energía */}
-			<g filter="url(#neon-glow)">
+			{/* CAPA DE PISTA: Vectorial limpia sin filtro feGaussianBlur pesado para no saturar GPU/CPU en bandera roja */}
+			<g>
 				{renderedSectors.map((sector) => (
 					<path key={`map.sector.${sector.number}`} className={sector.color} strokeWidth={sector.strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill="transparent" d={sector.d} style={sector.pulse ? { animation: `${sector.pulse * 100}ms linear infinite pulse` } : {}} />
 				))}

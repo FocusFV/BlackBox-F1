@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup } from "motion/react";
+import { useMemo } from "react";
 import clsx from "clsx";
 
 import { useSettingsStore } from "@/stores/useSettingsStore";
@@ -8,7 +8,7 @@ import { useDataStore } from "@/stores/useDataStore";
 import { useTranslation } from "@/hooks/useTranslation";
 
 import { sortPos } from "@/lib/sorting";
-import { parseLapTimeToMs } from "@/lib/lapTime";
+import { parseLapTimeToMs, getFastestLapInSession } from "@/lib/lapTime";
 
 import Driver from "@/components/driver/Driver";
 import { PreSessionEmptyState } from "@/components/dashboard/PreSessionEmptyState";
@@ -54,6 +54,11 @@ export default function LeaderBoard() {
                   .filter((timingDriver: any) => Boolean(drivers[timingDriver.resolvedNumber]))
             : [];
 
+    const sessionFastestMs = useMemo(
+        () => getFastestLapInSession(driversTiming?.Lines),
+        [driversTiming?.Lines]
+    );
+
     if (!drivers || !driversTiming || isStaleArchivedSession || validDrivers.length === 0) {
         return <PreSessionEmptyState />;
     }
@@ -62,10 +67,8 @@ export default function LeaderBoard() {
         <div className="flex w-fit min-w-full max-w-full flex-col gap-0.5">
             {showTableHeader && <TableHeaders />}
 
-            <LayoutGroup key="drivers">
-                {drivers && driversTiming && driversTiming.Lines && (
-                    <AnimatePresence>
-                        {(() => {
+            {drivers && driversTiming && driversTiming.Lines && (
+                (() => {
                             // 2. Si hay más de 22 pilotos (por ejemplo, si coincidieron pilotos de prueba y titulares por datos heredados),
                             // agrupamos por escudería y tomamos como máximo 2 monoplazas activos por equipo (regla FIA 2026: 11 equipos x 2 autos = 22)
                             const teamCounts: Record<string, number> = {};
@@ -171,13 +174,12 @@ export default function LeaderBoard() {
                                         timingDriver={timingDriver}
                                         cumulativeGap={cumulativeGap}
                                         intervalGap={intervalGap}
+                                        sessionFastestMs={sessionFastestMs}
                                     />
                                 );
                             });
-                        })()}
-                    </AnimatePresence>
-                )}
-            </LayoutGroup>
+                        })()
+            )}
         </div>
     );
 }

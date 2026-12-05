@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { CarsData, Positions, State } from "@/types/state.type";
 
 import { useDataStore } from "@/stores/useDataStore";
@@ -9,11 +10,12 @@ type Fns = {
 };
 
 export const useStores = (): Fns => {
-	const dataStore = useDataStore();
-
-	return {
-		updateState: (v) => dataStore.setState(v),
-		updatePosition: (v) => dataStore.setPositions(v),
-		updateCarData: (v) => dataStore.setCarsData(v),
-	};
+	return useMemo(
+		() => ({
+			updateState: (v) => useDataStore.getState().setState(v),
+			updatePosition: (v) => useDataStore.getState().setPositions(v),
+			updateCarData: (v) => useDataStore.getState().setCarsData(v),
+		}),
+		[]
+	);
 };

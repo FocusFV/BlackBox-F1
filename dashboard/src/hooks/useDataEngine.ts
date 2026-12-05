@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { CarData, CarsData, Position, Positions, State } from "@/types/state.type";
-import type { MessageInitial, MessageUpdate } from "@/types/message.type";
 
 import { inflate } from "@/lib/inflate";
 import { utcToLocalMs } from "@/lib/utcToLocalMs";
@@ -15,7 +14,7 @@ import { useBuffer } from "@/hooks/useBuffer";
 import { useStatefulBuffer } from "@/hooks/useStatefulBuffer";
 import { saveBuffersToStorage, restoreBuffersFromStorage, clearBufferStorage } from "@/lib/bufferStorage";
 
-const UPDATE_MS = 200;
+const UPDATE_MS = 250;
 
 type Props = {
 	updateState: (state: State) => void;
@@ -62,6 +61,10 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 
 	const intervalRef = useRef<NodeJS.Timeout | null>(null);
 	const sessionKeyRef = useRef<string | number | null>(null);
+	const lastSentStateRefs = useRef<Record<string, unknown>>({});
+	const lastSentCarRef = useRef<CarsData | null>(null);
+	const lastSentPosRef = useRef<Positions | null>(null);
+	const lastMaxDelayRef = useRef<number>(0);
 
 	// 🛰️ Intentar restaurar búfer persistido al montar (para que F5 no empiece en 0s)
 	useEffect(() => {
@@ -70,6 +73,7 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 			const delays = Object.values(buffers).map((b) => b.maxDelay()).filter((d) => d > 0);
 			const initialMax = delays.length > 0 ? Math.min(...delays) : 0;
 			if (initialMax > 0) {
+				lastMaxDelayRef.current = initialMax;
 				setMaxDelay(initialMax);
 				useDataStore.getState().setMaxDelay(initialMax);
 			}
@@ -82,7 +86,7 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 		window.addEventListener("pagehide", handleSave);
 		window.addEventListener("beforeunload", handleSave);
 
-		// Guardado periódico ligero cada 20s (en lugar de cada 3s) para no bloquear el hilo de ejecución
+		// Guardado periódico ligero cada 20s (solo último frame por buffer) para no bloquear el hilo de ejecución
 		const saveTimer = setInterval(handleSave, 20000);
 
 		return () => {
@@ -91,7 +95,6 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 			clearInterval(saveTimer);
 		};
 	}, []);
-
 
 	const handleInitial = (payload: any) => {
 		// 🛠️ Mapeo inteligente para capturar CarData.z o CarDataZ indistintamente
@@ -104,13 +107,17 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 		Object.keys(buffers).forEach((key) => {
 			const data = initial[key as keyof typeof initial];
 			const buffer = buffers[key as keyof typeof buffers];
-			if (data) buffer.push(data);
+			if (data) {
+				buffer.push(data);
+				lastSentStateRefs.current[key] = buffer.latest();
+			}
 		});
 
 		if (carZ) {
 			try {
 				const carData = inflate<CarData>(carZ);
 				if (carData?.Entries?.[0]?.Cars) {
+					lastSentCarRef.current = carData.Entries[0].Cars;
 					updateCarData(carData.Entries[0].Cars);
 
 					for (const entry of carData.Entries) {
@@ -126,6 +133,7 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 			try {
 				const position = inflate<Position>(posZ);
 				if (position?.Position?.[0]?.Entries) {
+					lastSentPosRef.current = position.Position[0].Entries;
 					updatePosition(position.Position[0].Entries);
 
 					for (const entry of position.Position) {
@@ -150,6 +158,9 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 				sessionKeyRef.current = newKey;
 				clearBufferStorage();
 				Object.values(buffers).forEach((b) => b.reset());
+				lastSentStateRefs.current = {};
+				lastSentCarRef.current = null;
+				lastSentPosRef.current = null;
 				useDataStore.getState().resetSession();
 			} else if (newKey && !sessionKeyRef.current) {
 				sessionKeyRef.current = newKey;
@@ -194,72 +205,92 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 	};
 
 	const handleCurrentState = () => {
-    const delay = delayRef.current;
+		const delay = delayRef.current;
 
-    if (delay === 0) {
-        const newStateFrame: Record<string, State[keyof State]> = {};
+		if (delay === 0) {
+			const changedStateFrame: Record<string, State[keyof State]> = {};
+			let hasStateChange = false;
 
-        Object.keys(buffers).forEach((key) => {
-            const buffer = buffers[key as keyof typeof buffers];
-            const latest = buffer.latest() as State[keyof State];
-            if (latest) newStateFrame[key] = latest;
-        });
+			Object.keys(buffers).forEach((key) => {
+				const buffer = buffers[key as keyof typeof buffers];
+				const latest = buffer.latest() as State[keyof State];
+				if (latest && latest !== lastSentStateRefs.current[key]) {
+					lastSentStateRefs.current[key] = latest;
+					changedStateFrame[key] = latest;
+					hasStateChange = true;
+				}
+			});
 
-        // 🛡️ SOLUCIÓN: Solo actualizamos Zustand si realmente hay datos en el frame
-        if (Object.keys(newStateFrame).length > 0) {
-            updateState(newStateFrame);
-        }
+			// 🛡️ Solo actualizamos Zustand si realmente cambió algún dato desde el último frame
+			if (hasStateChange) {
+				updateState(changedStateFrame as State);
+			}
 
-        const carFrame = carBuffer.latest();
-        if (carFrame) updateCarData(carFrame);
+			const carFrame = carBuffer.latest();
+			if (carFrame && carFrame !== lastSentCarRef.current) {
+				lastSentCarRef.current = carFrame;
+				updateCarData(carFrame);
+			}
 
-        const posFrame = posBuffer.latest();
-        if (posFrame) updatePosition(posFrame);
+			const posFrame = posBuffer.latest();
+			if (posFrame && posFrame !== lastSentPosRef.current) {
+				lastSentPosRef.current = posFrame;
+				updatePosition(posFrame);
+			}
 
-        // 🛡️ En vivo (delay === 0): limpiar frames con más de 2 minutos para evitar saturación de memoria
-        const liveThreshold = Date.now() - 120_000;
-        Object.values(buffers).forEach((b) => b.cleanup(liveThreshold));
-        carBuffer.cleanup(liveThreshold);
-        posBuffer.cleanup(liveThreshold);
-    } else {
-        const delayedTimestamp = Date.now() - delay * 1000;
-        const newStateFrame: Record<string, State[keyof State]> = {};
+			// 🛡️ En vivo (delay === 0): limpiar frames con más de 45s para evitar saturación de memoria
+			const liveThreshold = Date.now() - 45_000;
+			Object.values(buffers).forEach((b) => b.cleanup(liveThreshold));
+			carBuffer.cleanup(liveThreshold);
+			posBuffer.cleanup(liveThreshold);
+		} else {
+			const delayedTimestamp = Date.now() - delay * 1000;
+			const changedStateFrame: Record<string, State[keyof State]> = {};
+			let hasStateChange = false;
 
-        Object.keys(buffers).forEach((key) => {
-            const buffer = buffers[key as keyof typeof buffers];
-            const delayed = (buffer.delayed(delayedTimestamp) ?? buffer.latest()) as State[keyof State];
+			Object.keys(buffers).forEach((key) => {
+				const buffer = buffers[key as keyof typeof buffers];
+				const delayed = (buffer.delayed(delayedTimestamp) ?? buffer.latest()) as State[keyof State];
 
-            if (delayed) newStateFrame[key] = delayed;
+				if (delayed && delayed !== lastSentStateRefs.current[key]) {
+					lastSentStateRefs.current[key] = delayed;
+					changedStateFrame[key] = delayed;
+					hasStateChange = true;
+				}
 
-            setTimeout(() => buffer.cleanup(delayedTimestamp), 0);
-        });
+				buffer.cleanup(delayedTimestamp);
+			});
 
-        // 🛡️ SOLUCIÓN: Solo actualizamos Zustand si realmente hay datos en el frame retrasado
-        if (Object.keys(newStateFrame).length > 0) {
-            updateState(newStateFrame);
-        }
+			if (hasStateChange) {
+				updateState(changedStateFrame as State);
+			}
 
-        const carFrame = carBuffer.delayed(delayedTimestamp) ?? carBuffer.latest();
-        if (carFrame) {
-            updateCarData(carFrame);
-            setTimeout(() => carBuffer.cleanup(delayedTimestamp), 0);
-        }
+			const carFrame = carBuffer.delayed(delayedTimestamp) ?? carBuffer.latest();
+			if (carFrame && carFrame !== lastSentCarRef.current) {
+				lastSentCarRef.current = carFrame;
+				updateCarData(carFrame);
+			}
+			carBuffer.cleanup(delayedTimestamp);
 
-        const posFrame = posBuffer.delayed(delayedTimestamp) ?? posBuffer.latest();
-        if (posFrame) {
-            updatePosition(posFrame);
-            setTimeout(() => posBuffer.cleanup(delayedTimestamp), 0);
-        }
-    }
+			const posFrame = posBuffer.delayed(delayedTimestamp) ?? posBuffer.latest();
+			if (posFrame && posFrame !== lastSentPosRef.current) {
+				lastSentPosRef.current = posFrame;
+				updatePosition(posFrame);
+			}
+			posBuffer.cleanup(delayedTimestamp);
+		}
 
-    const delays = Object.values(buffers)
-        .map((buffer) => buffer.maxDelay())
-        .filter((delay) => delay > 0);
-    const calculatedMax = delays.length > 0 ? Math.min(...delays) : 0;
+		const delays = Object.values(buffers)
+			.map((buffer) => buffer.maxDelay())
+			.filter((d) => d > 0);
+		const calculatedMax = delays.length > 0 ? Math.min(...delays) : 0;
 
-    setMaxDelay(calculatedMax);
-    useDataStore.getState().setMaxDelay(calculatedMax);
-};
+		if (calculatedMax !== lastMaxDelayRef.current) {
+			lastMaxDelayRef.current = calculatedMax;
+			setMaxDelay(calculatedMax);
+			useDataStore.getState().setMaxDelay(calculatedMax);
+		}
+	};
 
 	useEffect(() => {
 		intervalRef.current = setInterval(handleCurrentState, UPDATE_MS);
