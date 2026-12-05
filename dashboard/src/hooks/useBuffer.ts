@@ -1,7 +1,7 @@
 import { useRef } from "react";
 
 const KEEP_BUFFER_SECS = 5;
-const MAX_BUFFER_FRAMES = 1200; // Máximo ~4-5 minutos de buffer rodante (evita fugas de memoria en carreras largas)
+const MAX_BUFFER_FRAMES = 600; // A 4 fps (cada 250ms) cubre hasta 150s de TV Sync con mínimo consumo de RAM
 
 type Frame<T> = {
 	data: T;
@@ -12,18 +12,33 @@ export const useBuffer = <T>() => {
 	const bufferRef = useRef<Frame<T>[]>([]);
 
 	const push = (update: T) => {
-		bufferRef.current.push({ data: update, timestamp: Date.now() });
-		if (bufferRef.current.length > MAX_BUFFER_FRAMES) {
-			bufferRef.current = bufferRef.current.slice(-MAX_BUFFER_FRAMES);
+		const now = Date.now();
+		const buf = bufferRef.current;
+		const last = buf[buf.length - 1];
+		// Coalescer ráfagas de updates dentro de 250ms para no duplicar árboles grandes de TimingData en RAM
+		if (last && now - last.timestamp < 250) {
+			last.data = update;
+			return;
+		}
+		buf.push({ data: update, timestamp: now });
+		if (buf.length > MAX_BUFFER_FRAMES + 50) {
+			bufferRef.current = buf.slice(-MAX_BUFFER_FRAMES);
 		}
 	};
 
 	const pushTimed = (update: T, timestamp: number) => {
 		if (!Number.isFinite(timestamp) || timestamp < 0) return;
 
-		bufferRef.current.push({ data: update, timestamp });
-		if (bufferRef.current.length > MAX_BUFFER_FRAMES) {
-			bufferRef.current = bufferRef.current.slice(-MAX_BUFFER_FRAMES);
+		const buf = bufferRef.current;
+		const last = buf[buf.length - 1];
+		// Submuestrear CarData/Position a 4 fps (250ms) porque el engine refresca cada 250ms
+		if (last && Math.abs(timestamp - last.timestamp) < 240) {
+			last.data = update;
+			return;
+		}
+		buf.push({ data: update, timestamp });
+		if (buf.length > MAX_BUFFER_FRAMES + 50) {
+			bufferRef.current = buf.slice(-MAX_BUFFER_FRAMES);
 		}
 	};
 

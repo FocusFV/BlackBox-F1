@@ -58,14 +58,14 @@ export default function RaceControl() {
 				new Array(7).fill("").map((_, index) => <SkeletonMessage key={`msg.loading.${index}`} index={index} />)}
 
 			{messages && gmtOffset && (
-				<AnimatePresence>
-					{messages
+				<>
+					{[...messages]
 						.sort(sortUtc)
 						.filter((msg) => (msg.Flag ? msg.Flag.toLowerCase() !== "blue" : true))
 						.map((msg, i) => (
-							<RaceControlMessage key={`msg.${i}`} msg={msg} gmtOffset={gmtOffset} />
+							<RaceControlMessage key={`msg.${msg.Utc || i}.${i}`} msg={msg} gmtOffset={gmtOffset} />
 						))}
-				</AnimatePresence>
+				</>
 			)}
 		</ul>
 	);

@@ -30,19 +30,20 @@ export default function TeamRadios() {
 			)}
 
 			{teamRadios && (gmtOffset || true) && drivers && teamRadios.Captures && teamRadios.Captures.length > 0 && (
-				<AnimatePresence>
-					{teamRadios.Captures.sort(sortUtc)
+				<>
+					{[...teamRadios.Captures]
+						.sort(sortUtc)
 						.slice(0, 20)
 						.map((teamRadio, i) => (
 							<RadioMessage
-								key={teamRadio.Utc ? `radio.${teamRadio.Utc}` : `radio.${i}`}
+								key={teamRadio.Utc ? `radio.${teamRadio.Utc}.${i}` : `radio.${i}`}
 								driver={drivers[teamRadio.RacingNumber]}
 								capture={teamRadio}
 								basePath={basePath}
 								gmtOffset={gmtOffset || "-06:00:00"}
 							/>
 						))}
-				</AnimatePresence>
+				</>
 			)}
 		</ul>
 	);

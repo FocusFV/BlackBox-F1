@@ -286,9 +286,16 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 		const calculatedMax = delays.length > 0 ? Math.min(...delays) : 0;
 
 		if (calculatedMax !== lastMaxDelayRef.current) {
+			const prevMax = lastMaxDelayRef.current;
 			lastMaxDelayRef.current = calculatedMax;
-			setMaxDelay(calculatedMax);
-			useDataStore.getState().setMaxDelay(calculatedMax);
+			// Solo re-renderizar DashboardLayout con setMaxDelay si todavía está sincronizando el delay inicial
+			if (delay > 0 && (calculatedMax <= delay + 1 || prevMax < delay)) {
+				setMaxDelay(calculatedMax);
+			}
+			// Actualizar maxDelay en Zustand como máximo cada 2 segundos para evitar churn innecesario
+			if (Math.abs(calculatedMax - prevMax) >= 2 || calculatedMax <= delay) {
+				useDataStore.getState().setMaxDelay(calculatedMax);
+			}
 		}
 	};
 
