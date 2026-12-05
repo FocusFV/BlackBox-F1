@@ -1,5 +1,5 @@
 // Service Worker oficial de Blackbox F1 PWA
-const CACHE_NAME = 'blackbox-f1-v1';
+const CACHE_NAME = 'blackbox-f1-v2';
 const PRECACHE_ASSETS = ['/', '/favicon.png', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -25,41 +25,28 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-	if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
+	const req = event.request;
+	if (req.method !== 'GET' || !req.url.startsWith('http')) {
 		return;
 	}
 
-	event.respondWith(
-		fetch(event.request)
-			.then((response) => {
-				return response;
-			})
-			.catch(() => {
-				return caches.match(event.request).then((cachedResponse) => {
-					if (cachedResponse) {
-						return cachedResponse;
-					}
-					if (event.request.mode === 'navigate') {
-						return caches.match('/');
-					}
-					return new Response('Sin conexión a Internet', {
-						status: 503,
-						statusText: 'Service Unavailable',
-						headers: new Headers({ 'Content-Type': 'text/plain; charset=utf-8' }),
-					});
-				});
-			})
-	);
-});
+	// Nunca interceptar streams SSE, peticiones cross-origin (Railway, OpenF1, Jolpica, Ads) ni rutas /api/
+	const url = new URL(req.url);
+	const accept = req.headers.get('accept') || '';
+	if (
+		url.origin !== self.location.origin ||
+		url.pathname.startsWith('/api/') ||
+		accept.includes('text/event-stream')
+	) {
+		return;
+	}
 
-// Sincronización en segundo plano (Background Sync)
-self.addEventListener('sync', (event) => {
-	// Mantiene sincronizada la sesión en segundo plano
-});
-
-// Sincronización periódica (Periodic Background Sync)
-self.addEventListener('periodicsync', (event) => {
-	// Verificación periódica de estados
+	// Solo manejar navegación offline con fallback al shell precacheado
+	if (req.mode === 'navigate') {
+		event.respondWith(
+			fetch(req).catch(() => caches.match('/'))
+		);
+	}
 });
 
 // Notificaciones Push (Push Notifications)

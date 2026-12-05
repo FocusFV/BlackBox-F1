@@ -35,6 +35,7 @@ type Props = {
 	cumulativeGap?: string;
 	intervalGap?: string;
 	sessionFastestMs?: number | null;
+	expectedSegmentsPerSector?: number[];
 };
 
 const inDangerZone = (position: number, sessionPart: number) => {
@@ -50,7 +51,7 @@ const inDangerZone = (position: number, sessionPart: number) => {
 };
 
 function DriverComponent({
- driver, timingDriver, position, teamColor, cumulativeGap, intervalGap, sessionFastestMs = null }: Props) {
+ driver, timingDriver, position, teamColor, cumulativeGap, intervalGap, sessionFastestMs = null, expectedSegmentsPerSector }: Props) {
 	const { t } = useTranslation();
 	const session = useDataStore((state) => state.state?.SessionInfo);
 	const lapCount = useDataStore((state) => state.state?.LapCount);
@@ -274,7 +275,7 @@ function DriverComponent({
 					isRaceOrSprint={isRaceOrSprint}
 				/>
 				<div className="flex items-center gap-2">
-					<DriverMiniSectors sectors={timingDriver.Sectors} bestSectors={timingStatsDriver?.BestSectors} />
+					<DriverMiniSectors sectors={timingDriver.Sectors} bestSectors={timingStatsDriver?.BestSectors} expectedSegmentsPerSector={expectedSegmentsPerSector} />
 					{isFinished && <ChequeredFlagStrip />}
 				</div>
 

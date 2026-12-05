@@ -716,7 +716,7 @@ const CarObject = ({ x, y, name, driverNumber, teamName, colors, angle, favorite
 			)}
 
 			{/* 🏎️ MONOPLAZA 2026 TOP-DOWN DE ALTA PRECISIÓN (F1CarTopDown) */}
-			<g transform={`rotate(${angle + 90})`} style={{ transition: "transform 0.3s linear" }}>
+			<g transform={`rotate(${angle + 90})`}>
 				<F1CarTopDown
 					x="-125"
 					y="-300"

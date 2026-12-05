@@ -59,6 +59,28 @@ export default function LeaderBoard() {
         [driversTiming?.Lines]
     );
 
+    const expectedSegmentsPerSector = useMemo(() => {
+        const counts = [6, 8, 6];
+        const lines = driversTiming?.Lines;
+        if (!lines) return counts;
+        for (const d of Object.values(lines)) {
+            const sList = (d as any)?.Sectors;
+            if (!sList) continue;
+            for (let idx = 0; idx < 3; idx++) {
+                const rawSegs = sList[idx]?.Segments;
+                const len = Array.isArray(rawSegs)
+                    ? rawSegs.length
+                    : rawSegs && typeof rawSegs === "object"
+                    ? Object.keys(rawSegs).length
+                    : 0;
+                if (len > counts[idx] && len <= 20) {
+                    counts[idx] = len;
+                }
+            }
+        }
+        return counts;
+    }, [driversTiming?.Lines]);
+
     if (!drivers || !driversTiming || isStaleArchivedSession || validDrivers.length === 0) {
         return <PreSessionEmptyState />;
     }
@@ -175,6 +197,7 @@ export default function LeaderBoard() {
                                         cumulativeGap={cumulativeGap}
                                         intervalGap={intervalGap}
                                         sessionFastestMs={sessionFastestMs}
+                                        expectedSegmentsPerSector={expectedSegmentsPerSector}
                                     />
                                 );
                             });
