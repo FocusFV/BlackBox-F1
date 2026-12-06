@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 
 import { useDataEngine } from '@/hooks/useDataEngine';
 import { useWakeLock } from '@/hooks/useWakeLock';
@@ -219,9 +218,9 @@ function DesktopStaticBar({ show }: { show: boolean }) {
 					title={pinned ? t("sidebar.hide_sidebar", "Ocultar menú lateral") : t("sidebar.pin_sidebar", "Fijar menú lateral")}
 				/>
 
-				<motion.div key="session-info" layout="position">
+				<div key="session-info">
 					<SessionInfo />
-				</motion.div>
+				</div>
 			</div>
 
 			<div className="flex justify-end">{show && <TrackInfo />}</div>

@@ -1,5 +1,5 @@
 // Service Worker oficial de Blackbox F1 PWA
-const CACHE_NAME = 'blackbox-f1-v2';
+const CACHE_NAME = 'blackbox-f1-v3';
 const PRECACHE_ASSETS = ['/', '/favicon.png', '/manifest.json'];
 
 self.addEventListener('install', (event) => {

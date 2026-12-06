@@ -1,8 +1,6 @@
-import { motion } from "motion/react";
-import { utc } from "moment";
 import Image from "next/image";
 import clsx from "clsx";
-import { useEffect, useState } from "react";
+import { memo, useMemo } from "react";
 
 import type { Message } from "@/types/state.type";
 
@@ -12,10 +10,7 @@ import { isFavoriteDriver } from "@/lib/favoriteDriver";
 import { toTrackTime } from "@/lib/toTrackTime";
 import WavingFlag from "@/components/ui/WavingFlag";
 import { useTranslation } from "@/hooks/useTranslation";
-import {
-	translateFiaMessage,
-	postProcessFiaTranslation,
-} from "@/lib/raceControlTranslations";
+import { translateFiaMessage } from "@/lib/raceControlTranslations";
 
 type Props = {
 	msg: Message;
@@ -27,36 +22,44 @@ const getDriverNumber = (msg: Message) => {
 	return match?.[1];
 };
 
-export function RaceControlMessage({ msg, gmtOffset }: Props) {
+function formatLocalHHMMSS(utcStr: string): string {
+	const iso = utcStr && !utcStr.endsWith("Z") && !/[+-]\d{2}:?\d{2}$/.test(utcStr) ? `${utcStr}Z` : utcStr;
+	const ms = Date.parse(iso);
+	if (!Number.isFinite(ms)) return "--:--:--";
+	const d = new Date(ms);
+	const hh = String(d.getHours()).padStart(2, "0");
+	const mm = String(d.getMinutes()).padStart(2, "0");
+	const ss = String(d.getSeconds()).padStart(2, "0");
+	return `${hh}:${mm}:${ss}`;
+}
+
+function formatTrackHHMM(utcStr: string, gmtOffset: string): string {
+	const trackStr = toTrackTime(utcStr, gmtOffset);
+	const ms = Date.parse(trackStr.endsWith("Z") ? trackStr : `${trackStr}Z`);
+	if (!Number.isFinite(ms)) return "--:--";
+	const d = new Date(ms);
+	const hh = String(d.getUTCHours()).padStart(2, "0");
+	const mm = String(d.getUTCMinutes()).padStart(2, "0");
+	return `${hh}:${mm}`;
+}
+
+export const RaceControlMessage = memo(function RaceControlMessage({ msg, gmtOffset }: Props) {
 	const { t, language } = useTranslation();
-	const favoriteDriver = useSettingsStore((state) => isFavoriteDriver(getDriverNumber(msg), state.favoriteDrivers));
+	const driverNum = getDriverNumber(msg);
+	const favoriteDriver = useSettingsStore((state) => isFavoriteDriver(driverNum, state.favoriteDrivers));
 
-	const localTime = utc(msg.Utc).local().format("HH:mm:ss");
-	const trackTime = utc(toTrackTime(msg.Utc, gmtOffset)).format("HH:mm");
-
-	// 🏁 Traducción instantánea determinista oficial en el idioma activo
-	const initialTranslation = translateFiaMessage(msg.Message, language);
-	const [translatedText, setTranslatedText] = useState(initialTranslation);
-
-	useEffect(() => {
-		if (!msg.Message) return;
-		setTranslatedText(translateFiaMessage(msg.Message, language));
-	}, [msg.Message, language]);
+	const localTime = useMemo(() => formatLocalHHMMSS(msg.Utc), [msg.Utc]);
+	const trackTime = useMemo(() => formatTrackHHMM(msg.Utc, gmtOffset), [msg.Utc, gmtOffset]);
+	const translatedText = useMemo(() => translateFiaMessage(msg.Message, language), [msg.Message, language]);
 
 	const lapWord = language === "en" ? "Lap" : language === "pt" ? "Volta" : "Vuelta";
 
 	const isChequered = msg.Flag === "CHEQUERED" || msg.Message?.toUpperCase().includes("CHEQUERED");
 	const isGreen = msg.Flag === "GREEN" || msg.Message?.toUpperCase().includes("GREEN LIGHT") || msg.Message?.toUpperCase().includes("GREEN FLAG");
 
-	// 🏁 BANDERA A CUADROS CON ANIMACIÓN Y DISEÑO VIP DE TRANSMISIÓN
 	if (isChequered) {
 		return (
-			<motion.li
-				layout="position"
-				animate={{ opacity: 1, scale: 1 }}
-				initial={{ opacity: 0, scale: 0.9 }}
-				className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-gradient-to-r from-amber-500/15 via-zinc-900/90 to-zinc-950 p-2.5 shadow-[0_0_20px_rgba(245,158,11,0.2)] backdrop-blur-md"
-			>
+			<li className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-gradient-to-r from-amber-500/15 via-zinc-900/90 to-zinc-950 p-2.5 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
 				<div className="flex items-center gap-3">
 					<WavingFlag type="chequered" size="sm" />
 					<div>
@@ -72,19 +75,13 @@ export function RaceControlMessage({ msg, gmtOffset }: Props) {
 						</p>
 					</div>
 				</div>
-			</motion.li>
+			</li>
 		);
 	}
 
-	// 🟢 BANDERA VERDE / LARGADA CON ANIMACIÓN ESMERALDA NEÓN
 	if (isGreen) {
 		return (
-			<motion.li
-				layout="position"
-				animate={{ opacity: 1, scale: 1 }}
-				initial={{ opacity: 0, scale: 0.9 }}
-				className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/50 bg-gradient-to-r from-emerald-500/15 via-zinc-900/90 to-zinc-950 p-2.5 shadow-[0_0_20px_rgba(16,185,129,0.2)] backdrop-blur-md"
-			>
+			<li className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/50 bg-gradient-to-r from-emerald-500/15 via-zinc-900/90 to-zinc-950 p-2.5 shadow-[0_0_20px_rgba(16,185,129,0.2)]">
 				<div className="flex items-center gap-3">
 					<WavingFlag type="green" size="sm" />
 					<div>
@@ -100,22 +97,17 @@ export function RaceControlMessage({ msg, gmtOffset }: Props) {
 						</p>
 					</div>
 				</div>
-			</motion.li>
+			</li>
 		);
 	}
 
 	return (
-		<motion.li
-			layout="position"
-			animate={{ opacity: 1, scale: 1 }}
-			initial={{ opacity: 0, scale: 0.8 }}
-			className={clsx("flex items-center justify-between gap-1 rounded-lg p-2", { "bg-sky-800/30": favoriteDriver })}
-		>
+		<li className={clsx("flex items-center justify-between gap-1 rounded-lg p-2", { "bg-sky-800/30": favoriteDriver })}>
 			<div>
 				<div className="flex items-center gap-1 text-sm leading-none text-zinc-500">
 					{msg.Lap && (
 						<>
-							<p>Vuelta {msg.Lap}</p>
+							<p>{lapWord} {msg.Lap}</p>
 							{"·"}
 						</>
 					)}
@@ -137,6 +129,6 @@ export function RaceControlMessage({ msg, gmtOffset }: Props) {
 					height={25}
 				/>
 			)}
-		</motion.li>
+		</li>
 	);
-}
+});

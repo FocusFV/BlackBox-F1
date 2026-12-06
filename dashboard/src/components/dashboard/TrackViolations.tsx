@@ -34,7 +34,7 @@ export default function TrackViolations() {
 				if (!carNr) return acc;
 
 				if (acc[carNr] === undefined) {
-					acc[acc[carNr] = 1] = 1;
+					acc[carNr] = 1;
 				} else {
 					const newValue = acc[carNr] + 1;
 					acc[carNr] = newValue;

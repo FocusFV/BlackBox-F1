@@ -1,10 +1,10 @@
 "use client";
 
 import { useTranslation } from "@/hooks/useTranslation";
-import F1CarTopDown from "./F1CarTopDown";
+import { getCarTheme } from "./F1CarTopDown";
 
 /* eslint-disable react-hooks/refs */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 
 import type { PositionCar, TimingDataDriver } from "@/types/state.type";
@@ -328,10 +328,15 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 			const color = getSectorColor(sector, status?.bySector, status?.trackColor, yellowSectors);
 			return {
 				color, pulse: status?.pulse, number: sector.number, strokeWidth: color === "stroke-white" ? 80 : 140,
-				d: `M${sector.points[0].x},${sector.points[0].y} ${sector.points.map((point) => `L${point.x},${point.y}`).join(" ")}`,
+				d: sector.points.length > 0 ? `M${sector.points[0].x},${sector.points[0].y} ${sector.points.map((point) => `L${point.x},${point.y}`).join(" ")}` : "",
 			};
 		}).sort(prioritizeColoredSectors);
-	}, [trackStatus, sectors, yellowSectors, isRedFlag]);
+	}, [trackStatus, sectors, yellowSectors, isRedFlag, language]);
+
+	const trackOutlinePath = useMemo(() => {
+		if (!points || points.length === 0) return "";
+		return `M${points[0].x},${points[0].y} ${points.map((point) => `L${point.x},${point.y}`).join(" ")}`;
+	}, [points]);
 
 	if (!points || !minX || !minY || !widthX || !widthY) {
 		return (
@@ -353,26 +358,9 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 					<rect y="20" width="20" height="20" fill="#fff" />
 					<rect x="20" y="20" width="20" height="20" fill="#000" />
 				</pattern>
-
-				{/* 🌐 TEXTURA 2: Grilla HUD digital de fondo de plano técnico */}
-				<pattern id="hud-grid" width="400" height="400" patternUnits="userSpaceOnUse">
-					<path d="M 400 0 L 0 0 0 400" fill="none" stroke="#ffffff" strokeWidth="4" opacity="0.015" />
-				</pattern>
-
-				{/* 💥 FILTRO: Efecto de brillo de luz neón satelital */}
-				<filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
-					<feGaussianBlur stdDeviation="35" result="blur" />
-					<feMerge>
-						<feMergeNode in="blur" />
-						<feMergeNode in="SourceGraphic" />
-					</feMerge>
-				</filter>
 			</defs>
 
-			{/* CAPA DE FONDO: Cuadrícula HUD técnica */}
-			<rect x={minX} y={minY} width={widthX} height={widthY} fill="url(#hud-grid)" />
-
-			<path className="stroke-zinc-950" strokeWidth={340} strokeLinejoin="round" fill="transparent" d={`M${points[0].x},${points[0].y} ${points.map((point) => `L${point.x},${point.y}`).join(" ")}`} />
+			<path className="stroke-zinc-950" strokeWidth={340} strokeLinejoin="round" fill="transparent" d={trackOutlinePath} />
 			
 			{/* CAPA DE PISTA: Vectorial limpia sin filtro feGaussianBlur pesado para no saturar GPU/CPU en bandera roja */}
 			<g>
@@ -668,29 +656,18 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 	);
 }
 
-const CarObject = ({ x, y, name, driverNumber, teamName, colors, angle, favorite, pit, hidden }: any) => {
+const CarObject = memo(function CarObject({ x, y, name, teamName, colors, angle, favorite, pit, hidden }: any) {
 	const constructorId = (teamName || "").toLowerCase().replaceAll(" ", "-");
+	const theme = getCarTheme(constructorId, teamName);
 
 	return (
-		<g 
+		<g
 			className={clsx({ "opacity-40": pit }, { "!opacity-0": hidden })}
 			transform={`translate(${x}, ${y})`}
 		>
-			{/* 🌟 BALIZA RADAR VIP DE PILOTO FAVORITO */}
+			{/* 🌟 BALIZA RADAR VIP DE PILOTO FAVORITO (sin animate-ping dentro del SVG gigante para no saturar GPU/RAM) */}
 			{favorite && (
 				<g className="pointer-events-none select-none">
-					{/* Onda expansiva de radar continua */}
-					<circle
-						cx="0"
-						cy="0"
-						r="340"
-						fill="none"
-						stroke="#fbbf24"
-						strokeWidth="28"
-						opacity="0.4"
-						className="animate-ping origin-center"
-					/>
-					{/* Anillo de baliza dorada exterior con trazo segmentado */}
 					<circle
 						cx="0"
 						cy="0"
@@ -701,7 +678,6 @@ const CarObject = ({ x, y, name, driverNumber, teamName, colors, angle, favorite
 						strokeDasharray="60 30"
 						opacity="0.9"
 					/>
-					{/* Halo interior con el color oficial de la escudería */}
 					<circle
 						cx="0"
 						cy="0"
@@ -715,60 +691,68 @@ const CarObject = ({ x, y, name, driverNumber, teamName, colors, angle, favorite
 				</g>
 			)}
 
-			{/* 🏎️ MONOPLAZA 2026 TOP-DOWN DE ALTA PRECISIÓN (F1CarTopDown) */}
+			{/* 🏎️ MONOPLAZA VECTORIAL LIGERO (sin nested <svg>, sin <defs> duplicados ni CSS drop-shadow que satura Skia/RAM) */}
 			<g transform={`rotate(${angle + 90})`}>
-				<F1CarTopDown
-					x="-125"
-					y="-300"
-					width="250"
-					height="600"
-					className=""
-					constructorId={constructorId}
-					teamName={teamName}
-					driverNumber={driverNumber}
-					showNumber={false}
+				{/* Neumáticos */}
+				<rect x="-112" y="-175" width="44" height="92" rx="12" fill="#18181b" stroke="#09090b" strokeWidth="6" />
+				<rect x="68" y="-175" width="44" height="92" rx="12" fill="#18181b" stroke="#09090b" strokeWidth="6" />
+				<rect x="-120" y="105" width="52" height="104" rx="14" fill="#18181b" stroke="#09090b" strokeWidth="6" />
+				<rect x="68" y="105" width="52" height="104" rx="14" fill="#18181b" stroke="#09090b" strokeWidth="6" />
+				{/* Alerón delantero */}
+				<rect x="-105" y="-250" width="210" height="36" rx="10" fill={theme.secondary} stroke="#09090b" strokeWidth="8" />
+				{/* Chasis principal */}
+				<path
+					d="M -18,-245 L 18,-245 L 34,-120 L 66,-20 L 62,150 L 34,230 L -34,230 L -62,150 L -66,-20 L -34,-120 Z"
+					fill={theme.primary}
+					stroke="#09090b"
+					strokeWidth="10"
 				/>
+				{/* Franja central de librea */}
+				<rect x="-14" y="-180" width="28" height="290" rx="8" fill={theme.accent} opacity="0.9" />
+				{/* Cockpit y casco */}
+				<ellipse cx="0" cy="-20" rx="22" ry="42" fill="#09090b" />
+				<circle cx="0" cy="-12" r="16" fill={theme.helmet} />
+				{/* Alerón trasero */}
+				<rect x="-86" y="215" width="172" height="36" rx="8" fill={theme.secondary} stroke="#09090b" strokeWidth="8" />
 			</g>
 
 			{/* 🏷️ PANEL HUD DE PILOTO COMPACTO */}
 			<g transform="translate(150, -180)">
-				<rect 
-					x="-20" 
-					y="-55" 
-					width="160" 
-					height="70" 
-					fill="#000000" 
-					rx="10" 
-					stroke={favorite ? "#fbbf24" : colors.bg} 
-					strokeWidth={favorite ? 20 : 14} 
-					opacity="0.95" 
+				<rect
+					x="-20"
+					y="-55"
+					width="160"
+					height="70"
+					fill="#000000"
+					rx="10"
+					stroke={favorite ? "#fbbf24" : colors.bg}
+					strokeWidth={favorite ? 20 : 14}
+					opacity="0.95"
 				/>
-				
-				<text 
-					x="60" 
-					y="2" 
-					fontWeight="950" 
-					fontSize={320} 
-					fill={colors.bg} 
+
+				<text
+					x="60"
+					y="2"
+					fontWeight="950"
+					fontSize={320}
+					fill={colors.bg}
 					stroke="#000000"
 					strokeWidth="20px"
 					paintOrder="stroke"
-					textAnchor="middle" 
+					textAnchor="middle"
 					className="font-mono tracking-tighter"
 				>
 					{name}
 				</text>
 
-				{/* ⭐ DETALLE PREMIUM: Insignia de Estrella Dorada HUD visible sobre el nombre */}
+				{/* ⭐ Insignia de Estrella Dorada HUD visible sobre el nombre */}
 				{favorite && (
-					<g transform="translate(60, -145)" className="animate-pulse">
-						{/* Círculo de fondo oscuro para el badge */}
+					<g transform="translate(60, -145)">
 						<circle cx="0" cy="0" r="110" fill="#09090b" stroke="#f59e0b" strokeWidth="20" />
-						{/* Estrella Dorada HUD grande y nítida */}
-						<path 
-							d="M 0,-65 L 19,-20 L 68,-15 L 30,16 L 41,65 L 0,38 L -41,65 L -30,16 L -68,-15 L -19,-20 Z" 
-							fill="#fbbf24" 
-							stroke="#d97706" 
+						<path
+							d="M 0,-65 L 19,-20 L 68,-15 L 30,16 L 41,65 L 0,38 L -41,65 L -30,16 L -68,-15 L -19,-20 Z"
+							fill="#fbbf24"
+							stroke="#d97706"
 							strokeWidth="8"
 						/>
 					</g>
@@ -776,4 +760,4 @@ const CarObject = ({ x, y, name, driverNumber, teamName, colors, angle, favorite
 			</g>
 		</g>
 	);
-};
+});

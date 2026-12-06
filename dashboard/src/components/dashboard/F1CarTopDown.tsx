@@ -222,6 +222,8 @@ export const F1CarTopDown: React.FC<F1CarTopDownProps> = ({
 	const theme: F1CarTheme = { ...baseTheme, ...themeOverride };
 	const tireColor = theme.tireStripe || "#ef4444"; // Soft por defecto
 
+	const isNestedSvg = x !== undefined || y !== undefined;
+
 	return (
 		<svg
 			viewBox="0 0 100 240"
@@ -229,7 +231,11 @@ export const F1CarTopDown: React.FC<F1CarTopDownProps> = ({
 			y={y}
 			width={width}
 			height={height}
-			className={`${className} drop-shadow-[0_12px_24px_rgba(0,0,0,0.8)] filter transition-transform duration-300 select-none`}
+			className={
+				isNestedSvg
+					? `${className} select-none`
+					: `${className} drop-shadow-[0_12px_24px_rgba(0,0,0,0.8)] filter select-none`
+			}
 			xmlns="http://www.w3.org/2000/svg"
 		>
 			<defs>

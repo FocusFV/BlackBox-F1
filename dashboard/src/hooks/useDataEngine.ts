@@ -238,8 +238,8 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 				updatePosition(posFrame);
 			}
 
-			// 🛡️ En vivo (delay === 0): limpiar frames con más de 45s para evitar saturación de memoria
-			const liveThreshold = Date.now() - 45_000;
+			// 🛡️ En vivo (delay === 0): limpiar frames con más de 15s para mantener el consumo de RAM al mínimo
+			const liveThreshold = Date.now() - 15_000;
 			Object.values(buffers).forEach((b) => b.cleanup(liveThreshold));
 			carBuffer.cleanup(liveThreshold);
 			posBuffer.cleanup(liveThreshold);
