@@ -24,6 +24,16 @@ export async function GET(request: Request) {
 	const listMode = searchParams.get("list") === "1";
 	const rawYear = searchParams.get("year") || "2026";
 	const rawSessionKey = searchParams.get("session_key");
+	const downloadMode = searchParams.get("download") === "1";
+	const adminKey = searchParams.get("admin_key")?.trim() || "";
+
+	// Protección estricta para descarga privada de cassettes
+	if (downloadMode) {
+		const configuredKey = env.REPLAY_ADMIN_KEY?.trim() || "";
+		if (!configuredKey || adminKey !== configuredKey) {
+			return NextResponse.json({ error: "No autorizado" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+		}
+	}
 
 	// 0. Proxy opcional para cargar o listar cassettes alojados en Cloudflare R2 (evita problemas CORS)
 	const rawR2Catalog = searchParams.get("r2_catalog") === "1";
@@ -211,31 +221,46 @@ export async function GET(request: Request) {
 			pres: String(w.pressure ?? "1013"),
 		}));
 
-	return NextResponse.json(
-		{
-			session: {
-				session_key: session.session_key,
-				meeting_key: session.meeting_key,
-				circuit_key: session.circuit_key,
-				session_name: session.session_name,
-				session_type: session.session_type,
-				country_name: session.country_name,
-				country_code: session.country_code,
-				location: session.location,
-				circuit_short_name: session.circuit_short_name,
-				gmt_offset: session.gmt_offset || "00:00:00",
-				date_start: session.date_start,
-				date_end: session.date_end,
-				year: session.year,
-			},
-			drivers: compactDrivers,
-			laps: compactLaps,
-			stints: compactStints,
-			pits: compactPits,
-			raceControl: compactRc,
-			teamRadio: compactRadio,
-			weather: compactWeather,
+	const bundlePayload = {
+		format: "blackbox-replay-v1" as const,
+		label: `${session.country_name} ${session.year} · ${session.session_name}`,
+		session: {
+			session_key: session.session_key,
+			meeting_key: session.meeting_key,
+			circuit_key: session.circuit_key,
+			session_name: session.session_name,
+			session_type: session.session_type,
+			country_name: session.country_name,
+			country_code: session.country_code,
+			location: session.location,
+			circuit_short_name: session.circuit_short_name,
+			gmt_offset: session.gmt_offset || "00:00:00",
+			date_start: session.date_start,
+			date_end: session.date_end,
+			year: session.year,
 		},
-		{ headers: CACHE_HEADERS }
-	);
+		drivers: compactDrivers,
+		laps: compactLaps,
+		stints: compactStints,
+		pits: compactPits,
+		raceControl: compactRc,
+		teamRadio: compactRadio,
+		weather: compactWeather,
+	};
+
+	if (downloadMode) {
+		const slug = `${session.year}_${session.country_name}_${session.location}_${session.session_name}`
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, "_")
+			.replace(/^_|_$/g, "");
+		return new NextResponse(JSON.stringify(bundlePayload), {
+			headers: {
+				"Content-Type": "application/json; charset=utf-8",
+				"Content-Disposition": `attachment; filename="${slug}.blackbox.json"`,
+				"Cache-Control": "no-store",
+			},
+		});
+	}
+
+	return NextResponse.json(bundlePayload, { headers: CACHE_HEADERS });
 }

@@ -10,6 +10,7 @@ const server = z.object({
 
 	DISABLE_IFRAME: z.string().optional(),
 	R2_PUBLIC_URL: z.string().optional(),
+	REPLAY_ADMIN_KEY: z.string().optional(),
 });
 
 const client = z.object({
@@ -32,6 +33,7 @@ const processEnv = {
 
 	DISABLE_IFRAME: process.env.DISABLE_IFRAME,
 	R2_PUBLIC_URL: process.env.R2_PUBLIC_URL,
+	REPLAY_ADMIN_KEY: process.env.REPLAY_ADMIN_KEY,
 
 	NEXT_PUBLIC_LIVE_URL: process.env.NEXT_PUBLIC_LIVE_URL || "https://blackbox-f1-production.up.railway.app",
 	NEXT_PUBLIC_SIMULATION_TOKEN:
