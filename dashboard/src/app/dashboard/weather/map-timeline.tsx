@@ -1,7 +1,12 @@
 "use client";
 
-import { unix } from "moment";
 import { motion, useMotionValue, useDragControls, AnimatePresence } from "motion/react";
+
+function formatUnixHHMM(sec: number): string {
+	const d = new Date(sec * 1000);
+	if (Number.isNaN(d.getTime())) return "--:--";
+	return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
 
 import { useState, useRef, useEffect, type RefObject } from "react";
 
@@ -207,7 +212,7 @@ export default function Timeline({ frames, setFrame, playing }: Props) {
 									animate={{ y: 20, opacity: 1 }}
 									exit={{ y: [20, 12], opacity: 0 }}
 								>
-									{unix(currentTime).format("HH:mm")}
+									{formatUnixHHMM(currentTime)}
 								</motion.p>
 							)}
 						</AnimatePresence>
@@ -220,7 +225,7 @@ export default function Timeline({ frames, setFrame, playing }: Props) {
 					const legendTime = startTime + i * timeInterval;
 					return (
 						<div key={i} className="text-xs text-zinc-500">
-							{unix(legendTime).format("HH:mm")}
+							{formatUnixHHMM(legendTime)}
 						</div>
 					);
 				})}

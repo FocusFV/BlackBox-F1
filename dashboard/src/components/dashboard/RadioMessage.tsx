@@ -1,8 +1,21 @@
 import { useTranslation } from "@/hooks/useTranslation";
 import { useRef, useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { utc } from "moment";
 import clsx from "clsx";
+
+function formatLocalHHMMSS(utcStr: string): string {
+	const iso = utcStr && !utcStr.endsWith("Z") && !/[+-]\d{2}:?\d{2}$/.test(utcStr) ? `${utcStr}Z` : utcStr;
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "--:--:--";
+	return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+}
+
+function formatTrackHHMM(utcStr: string, gmtOffset: string): string {
+	const trackStr = toTrackTime(utcStr, gmtOffset);
+	const d = new Date(trackStr.endsWith("Z") ? trackStr : `${trackStr}Z`);
+	if (Number.isNaN(d.getTime())) return "--:--";
+	return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
 import { Languages, Loader2, X, ChevronDown, Radio } from "lucide-react";
 
 import type { Driver, RadioCapture } from "@/types/state.type";
@@ -138,8 +151,8 @@ export default function RadioMessage({
 	const { t } = useTranslation();
 	const favoriteDriver = useSettingsStore((state) => isFavoriteDriver(driver, state.favoriteDrivers));
 
-	const localTime = utc(capture.Utc).local().format("HH:mm:ss");
-	const trackTime = utc(toTrackTime(capture.Utc, gmtOffset)).format("HH:mm");
+	const localTime = formatLocalHHMMSS(capture.Utc);
+	const trackTime = formatTrackHHMM(capture.Utc, gmtOffset);
 
 	if (isClosed) {
 		return (

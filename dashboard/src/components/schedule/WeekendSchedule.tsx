@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { now, utc } from "moment";
 import clsx from "clsx";
 
 import { useTranslation } from "@/hooks/useTranslation";
@@ -13,6 +12,8 @@ type Props = {
 	sessions: Session[];
 };
 
+const WEEKDAYS_EN = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
 const dayTranslation: Record<string, string> = {
 	monday: "Lunes",
 	tuesday: "Martes",
@@ -23,6 +24,12 @@ const dayTranslation: Record<string, string> = {
 	sunday: "Domingo",
 };
 
+function formatLocalHHMM(iso: string): string {
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "--:--";
+	return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 export default function WeekendSchedule({ sessions }: Props) {
 	const { t, language } = useTranslation();
 	const [mounted, setMounted] = useState(false);
@@ -31,10 +38,13 @@ export default function WeekendSchedule({ sessions }: Props) {
 		setMounted(true);
 	}, []);
 
+	const nowMs = Date.now();
+
 	return (
 		<div className="grid grid-cols-3 gap-6 pt-4">
 			{groupSessionByDay(sessions).map((day, i) => {
-				const dayNameEnglish = utc(day.date).format("dddd").toLowerCase();
+				const d = new Date(day.date);
+				const dayNameEnglish = WEEKDAYS_EN[mounted ? d.getDay() : d.getUTCDay()] || "friday";
 
 				return (
 					<div className="flex flex-col border-r border-zinc-900/60 last:border-0 pr-2 last:pr-0" key={`next.round.day.${i}`}>
@@ -46,7 +56,7 @@ export default function WeekendSchedule({ sessions }: Props) {
 						{/* Lista de Sesiones */}
 						<div className="flex flex-col gap-3.5 mt-2.5">
 							{day.sessions.map((session, j) => {
-								const isPast = utc(session.end).isBefore(now());
+								const isPast = Date.parse(session.end) < nowMs;
 
 								return (
 									<div
@@ -55,17 +65,14 @@ export default function WeekendSchedule({ sessions }: Props) {
 									>
 										{/* Tipo de Sesión */}
 										<p className="w-28 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-bold text-neutral-300 sm:w-auto uppercase tracking-wide">
-											{(() => {
-												return translateSessionName(session.kind, language);
-											})()}
+											{translateSessionName(session.kind, language)}
 										</p>
 
 										{/* Horario */}
 										<p className="text-[11px] text-amber-400/80 font-mono mt-0.5" suppressHydrationWarning>
-											{mounted 
-												? `${utc(session.start).local().format("HH:mm")} - ${utc(session.end).local().format("HH:mm")}`
-												: "--:-- - --:--"
-											}
+											{mounted
+												? `${formatLocalHHMM(session.start)} - ${formatLocalHHMM(session.end)}`
+												: "--:-- - --:--"}
 										</p>
 									</div>
 								);
