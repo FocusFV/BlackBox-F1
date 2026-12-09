@@ -50,7 +50,11 @@ export default function WeekendSchedule({ sessions }: Props) {
 					<div className="flex flex-col border-r border-zinc-900/60 last:border-0 pr-2 last:pr-0" key={`next.round.day.${i}`}>
 						{/* Nombre del Día */}
 						<p className="text-xs font-black uppercase tracking-widest text-zinc-500">
-							{mounted ? t(`schedule_page.days_${dayNameEnglish}` as any, dayTranslation[dayNameEnglish] || dayNameEnglish) : "..."}
+							{mounted ? (
+								t(`schedule_page.days_${dayNameEnglish}` as any, dayTranslation[dayNameEnglish] || dayNameEnglish)
+							) : (
+								<span className="inline-block h-3 w-16 rounded bg-zinc-800/80 animate-pulse align-middle" />
+							)}
 						</p>
 
 						{/* Lista de Sesiones */}
@@ -70,9 +74,11 @@ export default function WeekendSchedule({ sessions }: Props) {
 
 										{/* Horario */}
 										<p className="text-[11px] text-amber-400/80 font-mono mt-0.5" suppressHydrationWarning>
-											{mounted
-												? `${formatLocalHHMM(session.start)} - ${formatLocalHHMM(session.end)}`
-												: "--:-- - --:--"}
+											{mounted ? (
+												`${formatLocalHHMM(session.start)} - ${formatLocalHHMM(session.end)}`
+											) : (
+												<span className="inline-block h-3 w-20 rounded bg-zinc-800/80 animate-pulse align-middle" />
+											)}
 										</p>
 									</div>
 								);

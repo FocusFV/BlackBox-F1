@@ -33,7 +33,8 @@ export default function RoundListClient({ schedule, nextName, season = ACTIVE_SE
 	const [filtro, setFiltro] = useState<"proximas" | "completadas">("proximas");
 
 	const championshipRounds = schedule.filter((r) => !r.isPreSeasonTesting);
-	const hasPreSeasonTesting = schedule.some((r) => r.isPreSeasonTesting);
+	const testingRounds = schedule.filter((r) => r.isPreSeasonTesting);
+	const testingDays = testingRounds.reduce((acc, r) => acc + (r.sessions?.length || 0), 0);
 
 	const completedCount = schedule.filter(isRoundFinished).length;
 	const pendingCount = schedule.length - completedCount;
@@ -92,17 +93,26 @@ export default function RoundListClient({ schedule, nextName, season = ACTIVE_SE
 					{language === "en" ? (
 						<>
 							{season} Season · <span className="text-amber-400">{championshipRounds.length} Grands Prix</span>
-							{hasPreSeasonTesting ? " + Pre-Season Testing" : ""} ({completedGpCount} completed · {pendingGpCount} to go)
+							{testingRounds.length > 0
+								? ` + ${testingRounds.length} ${testingRounds.length === 1 ? "Test" : "Tests"}${testingDays > 0 ? ` (${testingDays} days)` : ""}`
+								: ""}{" "}
+							({completedGpCount} completed · {pendingGpCount} to go)
 						</>
 					) : language === "pt" ? (
 						<>
 							Temporada {season} · <span className="text-amber-400">{championshipRounds.length} Grandes Prêmios</span>
-							{hasPreSeasonTesting ? " + Testes Pré-Temporada" : ""} ({completedGpCount} concluídos · {pendingGpCount} a disputar)
+							{testingRounds.length > 0
+								? ` + ${testingRounds.length} ${testingRounds.length === 1 ? "Teste" : "Testes"}${testingDays > 0 ? ` (${testingDays} dias)` : ""}`
+								: ""}{" "}
+							({completedGpCount} concluídos · {pendingGpCount} a disputar)
 						</>
 					) : (
 						<>
 							Temporada {season} · <span className="text-amber-400">{championshipRounds.length} Grandes Premios</span>
-							{hasPreSeasonTesting ? " + Tests Pretemporada" : ""} ({completedGpCount} completados · {pendingGpCount} por disputar)
+							{testingRounds.length > 0
+								? ` + ${testingRounds.length} ${testingRounds.length === 1 ? "Test" : "Tests"}${testingDays > 0 ? ` (${testingDays} días)` : ""}`
+								: ""}{" "}
+							({completedGpCount} completados · {pendingGpCount} por disputar)
 						</>
 					)}
 				</div>

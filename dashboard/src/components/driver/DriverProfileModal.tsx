@@ -12,20 +12,16 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useDriverModalStore } from "@/stores/useDriverModalStore";
 import { useHeadToHeadStore } from "@/stores/useHeadToHeadStore";
 import { translateGpName } from "@/lib/f1Translations";
-import { ACTIVE_SEASON, getActiveCalendarSync } from "@/lib/seasonCalendar";
-import { DRIVER_CODE_TO_NUM_2027, ROSTER_2027 } from "@/data/seasonRoster";
+import { ACTIVE_SEASON, getCalendarForSeasonSync } from "@/lib/seasonCalendar";
+import { DRIVER_CODE_TO_NUM_2027 } from "@/data/seasonRoster";
+import { STANDINGS_2026_DRIVER_MAP } from "@/data/standings2026";
 import { StintTimeline } from "@/components/driver/StintTimeline";
 
 function formatUpcomingRaceDate(_round: string | number, rawDate: string): string {
 	return formatShortUtcDate(rawDate);
 }
 
-const DRIVER_STANDINGS_2026: Record<string, { pos: string; points: string; countryCode: string; team: string; name: string }> = Object.fromEntries(
-	ROSTER_2027.map((d, i) => [
-		d.code,
-		{ pos: String(i + 1), points: "0", countryCode: d.countryCode, team: d.teamName, name: d.fullName },
-	])
-);
+const DRIVER_STANDINGS_2026 = STANDINGS_2026_DRIVER_MAP;
 
 const DRIVER_CODE_TO_RACING_NUM: Record<string, string> = DRIVER_CODE_TO_NUM_2027;
 
@@ -159,6 +155,7 @@ export default function DriverProfileModal() {
 	const close = useDriverModalStore((s) => s.close);
 
 	const [seasonResults, setSeasonResults] = useState<any[]>([]);
+	const [resultsSeason, setResultsSeason] = useState<number>(2026);
 	const [loading, setLoading] = useState(false);
 
 	const rawCode = (driver?.code || driver?.driverCode || driver?.Driver?.code || "").toUpperCase();
@@ -225,11 +222,24 @@ export default function DriverProfileModal() {
 			try {
 				const dId = DRIVER_CODE_TO_ERGAST_ID[driverCode] || driverId || driverCode.toLowerCase();
 				if (dId) {
-					const res = await fetch(`https://api.jolpi.ca/ergast/f1/${ACTIVE_SEASON}/drivers/${dId}/results.json?limit=100`);
+					let targetSeason = ACTIVE_SEASON;
+					let races: any[] = [];
+					const res = await fetch(`https://api.jolpi.ca/ergast/f1/${targetSeason}/drivers/${dId}/results.json?limit=100`);
 					if (res.ok) {
 						const data = await res.json();
-						const races = data?.MRData?.RaceTable?.Races || [];
-						if (isMounted) setSeasonResults(races);
+						races = data?.MRData?.RaceTable?.Races || [];
+					}
+					if (races.length === 0 && targetSeason > 2026) {
+						targetSeason = 2026;
+						const res2026 = await fetch(`https://api.jolpi.ca/ergast/f1/2026/drivers/${dId}/results.json?limit=100`);
+						if (res2026.ok) {
+							const data2026 = await res2026.json();
+							races = data2026?.MRData?.RaceTable?.Races || [];
+						}
+					}
+					if (isMounted) {
+						setResultsSeason(targetSeason);
+						setSeasonResults(races);
 					}
 				}
 			} catch (e) {
@@ -274,13 +284,13 @@ export default function DriverProfileModal() {
 		? Math.max(0, Math.round(officialTotalPoints - racePointsSum))
 		: fallbackStats.sprintPoints;
 
-	const totalRaces = seasonResults.length > 0 ? seasonResults.length : 20;
+	const totalRaces = seasonResults.length > 0 ? seasonResults.length : 23;
 
-	// Carreras restantes por disputar de la temporada activa
+	// Carreras restantes por disputar de la temporada mostrada
 	const maxCompletedRound = seasonResults.length > 0
 		? Math.max(...seasonResults.map((r: any) => parseInt(r.round, 10) || 0))
 		: 0;
-	const upcoming = getActiveCalendarSync().filter(
+	const upcoming = getCalendarForSeasonSync(resultsSeason).filter(
 		(c) => !c.isPreSeasonTesting && parseInt(c.round, 10) > maxCompletedRound
 	);
 
@@ -735,7 +745,7 @@ export default function DriverProfileModal() {
 						{/* HISTORIAL CARRERA POR CARRERA */}
 						<div className="flex flex-col flex-1 overflow-hidden mt-2">
 							<div className="flex items-center justify-between pb-2 mb-2 border-b border-zinc-900 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-								<span>{language === "en" ? `${ACTIVE_SEASON} Season Results` : language === "pt" ? `Resultados Temporada ${ACTIVE_SEASON}` : `Resultados Temporada ${ACTIVE_SEASON}`}</span>
+								<span>{language === "en" ? `${resultsSeason} Season Results` : language === "pt" ? `Resultados Temporada ${resultsSeason}` : `Resultados Temporada ${resultsSeason}`}</span>
 								<span>{t("standings_page.position_and_points", "Posición & Puntos")}</span>
 							</div>
 
@@ -792,7 +802,7 @@ export default function DriverProfileModal() {
 														R{race.round}
 													</span>
 													<p className="font-bold text-white uppercase text-[11px] sm:text-xs leading-snug break-words">
-														{translateGpName(race.raceName)}
+														{translateGpName(race.raceName, language, race.Circuit?.circuitId)}
 													</p>
 													<span className="text-[10px] text-zinc-500 truncate hidden sm:inline shrink-0">
 														({race.Circuit?.circuitName || ""})
@@ -817,7 +827,7 @@ export default function DriverProfileModal() {
 										<div className="pt-2">
 											<div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-500/80 uppercase tracking-widest px-1 py-1">
 												<Calendar className="w-3 h-3" />
-												<span>{t("standings_page.upcoming_gps_pending", "Próximos Grandes Premios (3 Rondas Pendientes)")}</span>
+												<span>{t("standings_page.upcoming_gps_pending", "Próximos Grandes Premios")}</span>
 											</div>
 											<div className="space-y-1.5 mt-1">
 												{upcoming.map((ur: any, i: number) => (
@@ -830,7 +840,7 @@ export default function DriverProfileModal() {
 																R{ur.round}
 															</span>
 															<p className="font-semibold text-zinc-300 uppercase text-[11px] sm:text-xs leading-snug break-words">
-																{translateGpName(ur.raceName)}
+																{translateGpName(ur.raceName, language, ur.Circuit?.circuitId)}
 															</p>
 														</div>
 														<span className="text-[9px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded bg-zinc-800/80 text-amber-400/90 border border-zinc-700/60 shrink-0 whitespace-nowrap">

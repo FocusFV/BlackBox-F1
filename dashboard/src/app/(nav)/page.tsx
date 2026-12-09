@@ -21,6 +21,7 @@ import Button from "@/components/ui/Button";
 import ScrollHint from "@/components/ScrollHint";
 import { useSupportModalStore } from "@/stores/useSupportModalStore";
 import { useTranslation } from "@/hooks/useTranslation";
+import { STANDINGS_2026_TOP3 } from "@/data/standings2026";
 
 import icon from "public/logoprincipal.webp";
 import mosaicoEquipos from "public/equiposf1.webp";
@@ -138,7 +139,7 @@ export default function Home() {
 						onClick={openSupportModal}
 						className="rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-400 px-5 sm:px-6 py-3.5 sm:py-4 font-mono font-bold uppercase tracking-wider text-xs backdrop-blur-xl transition duration-300 hover:bg-amber-500/20 hover:border-amber-400 hover:scale-105 flex items-center gap-2 cursor-pointer"
 					>
-						<Coffee className="w-4 h-4 text-amber-400" /> {t("home.donate_coffee", "Doname un Café")}
+						<Coffee className="w-4 h-4 text-amber-400" /> {t("home.donate_coffee", "Donar un Cafecito")}
 					</Button>
 				</motion.div>
 
@@ -154,7 +155,7 @@ export default function Home() {
 						</div>
 						<div className="text-left font-mono">
 							<p className="text-[10px] text-zinc-500 uppercase tracking-widest">{t("home.specs_season_label", "TEMPORADA 2027")}</p>
-							<p className="text-xs font-black text-zinc-200">{t("home.specs_season_val", "23 Grandes Premios")}</p>
+							<p className="text-xs font-black text-zinc-200">{t("home.specs_season_val", "24 Grandes Premios")}</p>
 						</div>
 					</div>
 
@@ -271,22 +272,20 @@ export default function Home() {
 
 						{/* Mini Preview de Podio */}
 						<div className="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800/80 font-mono text-[11px] space-y-1.5">
-							<div className="flex justify-between items-center text-zinc-300">
-								<span className="text-amber-400 font-black">1. A. ANTONELLI</span>
-								<span className="font-bold">MERCEDES · 390 PTS</span>
-							</div>
-							<div className="flex justify-between items-center text-zinc-400">
-								<span className="text-zinc-200 font-bold">2. M. VERSTAPPEN</span>
-								<span>RED BULL · 279 PTS</span>
-							</div>
-							<div className="flex justify-between items-center text-zinc-400">
-								<span className="text-zinc-200 font-bold">3. G. RUSSELL</span>
-								<span>MERCEDES · 262 PTS</span>
-							</div>
+							{STANDINGS_2026_TOP3.map((driver, idx) => (
+								<div key={driver.position} className={`flex justify-between items-center ${idx === 0 ? "text-zinc-300" : "text-zinc-400"}`}>
+									<span className={idx === 0 ? "text-amber-400 font-black" : "text-zinc-200 font-bold"}>
+										{driver.position}. {driver.shortName}
+									</span>
+									<span className={idx === 0 ? "font-bold" : ""}>
+										{driver.team} · {driver.points} PTS
+									</span>
+								</div>
+							))}
 						</div>
 					</motion.div>
 
-					{/* MÓDULO 3: TV SYNC & DELAY */}
+					{/* MÓDULO 3: AVISOS DE DIRECCIÓN DE CARRERA */}
 					<motion.div 
 						whileHover={{ y: -6 }}
 						className="bg-gradient-to-br from-zinc-950/95 via-zinc-900/60 to-black p-7 rounded-3xl border border-zinc-800/90 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.5)] flex flex-col justify-between group hover:border-amber-500/50 transition-all duration-300 relative overflow-hidden"
@@ -303,7 +302,7 @@ export default function Home() {
 							</div>
 
 							<h3 className="text-xl font-black uppercase tracking-wide text-white mb-2 group-hover:text-amber-200 transition-colors">
-								{t("home.deck_m2_title", "TV Sync & Anti-Spoilers")}
+								{t("home.deck_m3_title", "Avisos de Dirección de Carrera")}
 							</h3>
 							<p className="text-sm text-zinc-400 leading-relaxed font-medium mb-6">
 								{t("home.deck_m3_desc", "Ajustá el retraso en segundos para sincronizar el panel con la transmisión de tu tele o streaming y vivir la carrera en sincronía perfecta.")}
@@ -409,8 +408,11 @@ export default function Home() {
 			</section>
 
 			{/* FOOTER */}
-			<footer className="relative z-10 border-t border-zinc-900 bg-black/90 py-8 text-center text-xs font-mono text-zinc-600">
+			<footer className="relative z-10 border-t border-zinc-900 bg-black/90 py-8 text-center text-xs font-mono text-zinc-600 flex flex-col items-center gap-2">
 				<p>{t("home.footer_platform_banner", "BLACKBOX-F1 · COCKPIT Y TELEMETRÍA OFICIAL")}</p>
+				<span className="text-[11px] text-zinc-500 bg-zinc-900/40 px-2.5 py-0.5 rounded-full border border-zinc-800/70">
+					v4.1.0
+				</span>
 			</footer>
 		</div>
 	);

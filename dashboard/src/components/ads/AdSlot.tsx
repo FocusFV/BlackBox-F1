@@ -37,7 +37,7 @@ const FORMAT_CONFIG: Record<
 		adFormatAttr: "horizontal",
 	},
 	rectangle: {
-		containerClass: "w-[300px] h-[250px]",
+		containerClass: "w-full max-w-[300px] min-h-[180px]",
 		adWidth: 300,
 		adHeight: 250,
 		adFormatAttr: "rectangle",
@@ -138,7 +138,7 @@ export default function AdSlot({
 	return (
 		<div
 			className={`relative flex items-center justify-center bg-zinc-950/90 border border-zinc-800/80 rounded-lg overflow-hidden shadow-xl select-none transition-all duration-300 ${config.containerClass} ${className}`}
-			style={{ minWidth: config.adWidth, minHeight: config.adHeight }}
+			style={format === "rectangle" ? { minHeight: 180 } : { minWidth: config.adWidth, minHeight: config.adHeight }}
 		>
 			{/* Etiqueta técnica superior de patrocinio */}
 			<div className="absolute top-1.5 right-2 z-10 flex items-center gap-1 pointer-events-none">

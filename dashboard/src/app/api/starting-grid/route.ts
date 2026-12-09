@@ -90,7 +90,11 @@ export async function GET(req: Request) {
 			}
 		}
 
-		// 2. Chequear si existe un dataset/override homologado únicamente para este GP específico (nunca usar "latest")
+		const raceDateMs = resolved.round?.date ? Date.parse(`${resolved.round.date}T00:00:00Z`) : NaN;
+		const isPastRace = Number.isFinite(raceDateMs) && raceDateMs < Date.now();
+		const targetSeason = resolved.round?.season || (dateParam ? dateParam.slice(0, 4) : null);
+
+		// 2. Chequear si existe un dataset/override homologado únicamente para este GP específico (nunca usar "latest" ni mezclar temporadas)
 		const overrides = startingGridsOverrides as Record<string, any>;
 		let currentOverride = resolvedMeetingKey ? overrides[resolvedMeetingKey] : null;
 
@@ -98,7 +102,11 @@ export async function GET(req: Request) {
 			const targetSearch = (gpNameParam || meetingName || meetingLocation || "").toLowerCase();
 			if (targetSearch) {
 				for (const [key, val] of Object.entries(overrides)) {
-					if (key !== "latest" && val?.gp && (targetSearch.includes(val.gp.toLowerCase()) || val.gp.toLowerCase().includes(targetSearch))) {
+					if (key === "latest" || !val?.gp) continue;
+					if (val.season && targetSeason && String(val.season) !== String(targetSeason)) continue;
+					if (val.date && dateParam && val.date !== dateParam) continue;
+					if (val.date && !dateParam && !isPastRace) continue;
+					if (targetSearch.includes(val.gp.toLowerCase()) || val.gp.toLowerCase().includes(targetSearch)) {
 						currentOverride = val;
 						break;
 					}
@@ -113,7 +121,7 @@ export async function GET(req: Request) {
 		) {
 			return NextResponse.json({
 				available: true,
-				source: "provisional_homologation",
+				source: isPastRace ? "official_homologation" : "provisional_homologation",
 				meeting_key: resolvedMeetingKey,
 				gp: currentOverride.gp,
 				notes: currentOverride.notes,
@@ -160,6 +168,41 @@ export async function GET(req: Request) {
 				}
 			} catch (qErr) {
 				console.warn("[API Starting Grid] Failed to derive grid from qualifying:", qErr);
+			}
+		}
+
+		// 4. Para carreras ya disputadas, consultar la grilla oficial definitiva en Jolpica/Ergast
+		if (isPastRace && targetSeason && resolved.round?.round) {
+			try {
+				const jRes = await fetch(
+					`https://api.jolpi.ca/ergast/f1/${targetSeason}/${resolved.round.round}/results.json`,
+					{ next: { revalidate: 3600 } }
+				);
+				if (jRes.ok) {
+					const jData = await jRes.json();
+					const jResults = jData?.MRData?.RaceTable?.Races?.[0]?.Results || [];
+					const jolpicaGrid = jResults
+						.map((r: any) => ({
+							position: parseInt(r.grid, 10),
+							driver_number: String(r.number || "").trim(),
+							penalty: null,
+						}))
+						.filter((g: any) => Number.isFinite(g.position) && g.position > 0 && g.driver_number)
+						.sort((a: any, b: any) => a.position - b.position);
+
+					if (jolpicaGrid.length > 0) {
+						return NextResponse.json({
+							available: true,
+							source: "jolpica_official",
+							meeting_key: resolvedMeetingKey,
+							gp: meetingName || resolved.round.raceName || "Gran Premio",
+							notes: "Grilla oficial definitiva FIA",
+							grid: jolpicaGrid,
+						});
+					}
+				}
+			} catch (jErr) {
+				console.warn("[API Starting Grid] Jolpica fallback failed:", jErr);
 			}
 		}
 

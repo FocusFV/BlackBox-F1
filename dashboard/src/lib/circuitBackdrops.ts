@@ -810,7 +810,7 @@ export const CIRCUITS_DATABASE: Record<string, CircuitDetails> = {
 		firstGp: 2027,
 		gpsCoordinates: "40.4658° N, 3.6164° W · Alt. 690m",
 		svgPath: "M75,215 L145,215 L220,210 L255,195 L268,168 L260,138 L235,118 L205,112 L188,92 L205,65 L238,52 L252,38 L235,24 L195,24 L152,36 L112,56 L82,82 L68,118 L78,152 L110,162 L115,184 L82,192 L65,204 Z",
-		aliases: ["madring","madrid","ifema","spanish grand prix 2027"],
+		aliases: ["madring","madrid","ifema","spanish grand prix","spanish grand prix 2027","spanish"],
 	},
 	istanbul: {
 		key: "istanbul",
@@ -874,6 +874,12 @@ export const DEFAULT_CIRCUIT: CircuitDetails = {
 	aliases: ["default"],
 };
 
+function matchesCircuitAlias(candidate: string, alias: string): boolean {
+	if (candidate === alias) return true;
+	const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return new RegExp(`(?:^|[^a-z0-9áéíóúãõñç])${escaped}(?:$|[^a-z0-9áéíóúãõñç])`, "i").test(candidate);
+}
+
 export function getCircuitDetails(gpName?: string, countryRaw?: string, circuitId?: string): CircuitDetails {
 	const candidates = [
 		circuitId?.toLowerCase().trim(),
@@ -883,7 +889,12 @@ export function getCircuitDetails(gpName?: string, countryRaw?: string, circuitI
 
 	for (const candidate of candidates) {
 		for (const circuit of Object.values(CIRCUITS_DATABASE)) {
-			if (circuit.aliases.some((alias) => candidate.includes(alias))) {
+			if (circuit.key === candidate || circuit.aliases.includes(candidate)) {
+				return circuit;
+			}
+		}
+		for (const circuit of Object.values(CIRCUITS_DATABASE)) {
+			if (circuit.aliases.some((alias) => matchesCircuitAlias(candidate, alias))) {
 				return circuit;
 			}
 		}

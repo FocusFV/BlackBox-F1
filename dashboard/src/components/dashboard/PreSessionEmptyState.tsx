@@ -14,7 +14,7 @@ interface PreSessionEmptyStateProps {
 }
 
 function formatDetailedCountdown(target: Date | null): string {
-	if (!target) return "--:--:--";
+	if (!target) return "";
 	const diff = target.getTime() - Date.now();
 	if (diff <= 0) return "00:00:00";
 	const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -30,7 +30,7 @@ function formatDetailedCountdown(target: Date | null): string {
 export function PreSessionEmptyState({ sessionLabel, compact = false }: PreSessionEmptyStateProps) {
 	const { t, language } = useTranslation();
 	const [nextInfo, setNextInfo] = useState(() => getNextCalendarSessionSync());
-	const [countdown, setCountdown] = useState<string>("--:--:--");
+	const [countdown, setCountdown] = useState<string>("");
 	const [mounted, setMounted] = useState(false);
 
 	useEffect(() => {
@@ -109,7 +109,7 @@ export function PreSessionEmptyState({ sessionLabel, compact = false }: PreSessi
 						{t("parc_ferme.countdown_to", "Cuenta regresiva")} · {translatedSession}
 					</span>
 					<span className="text-lg sm:text-xl font-black text-amber-400 tracking-wider tabular-nums mt-0.5" suppressHydrationWarning>
-						{countdown}
+						{countdown || <span className="inline-block h-5 w-28 rounded bg-zinc-800/80 animate-pulse align-middle" />}
 					</span>
 				</div>
 			</div>

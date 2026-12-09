@@ -2,6 +2,7 @@ import { translateSessionName, getCountryCodeForGp } from "./f1Translations";
 import {
 	getActiveCalendarSync,
 	getActiveSeason,
+	getCalendarForSeasonSync,
 	type CalendarRaceEntry,
 } from "./seasonCalendar";
 
@@ -505,13 +506,23 @@ export function getNextCalendarSessionSync(now: number = Date.now()): {
 	};
 }
 
+function hasToken(haystack: string, needle: string): boolean {
+	if (!haystack || !needle) return false;
+	const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return new RegExp(`(?:^|[^a-z0-9áéíóúãõñç])${escaped}(?:$|[^a-z0-9áéíóúãõñç])`, "i").test(haystack);
+}
+
 export function findCalendarRound(options?: {
 	date?: string | null;
 	gpName?: string | null;
 	now?: number;
 }): CalendarRaceEntry {
-	const races = getActiveCalendarSync(options?.now ?? Date.now());
 	const cleanDate = options?.date?.trim();
+	const dateYearMatch = cleanDate?.match(/^(\d{4})-/);
+	const races = dateYearMatch
+		? getCalendarForSeasonSync(parseInt(dateYearMatch[1], 10))
+		: getActiveCalendarSync(options?.now ?? Date.now());
+
 	if (cleanDate) {
 		const byExactDate = races.find(
 			(r) =>
@@ -540,6 +551,11 @@ export function findCalendarRound(options?: {
 
 	const cleanGp = options?.gpName?.toLowerCase().trim();
 	if (cleanGp) {
+		// 1. Coincidencia exacta por nombre de carrera primero
+		const byExactName = races.find((r) => r.raceName.toLowerCase() === cleanGp);
+		if (byExactName) return byExactName;
+
+		// 2. Coincidencia por tokens completos (evita que cId "spa" haga match con "spanish grand prix")
 		const byName = races.find((r) => {
 			const rName = r.raceName.toLowerCase();
 			const loc = (r.Circuit?.Location?.locality || "").toLowerCase();
@@ -548,12 +564,12 @@ export function findCalendarRound(options?: {
 			return (
 				cleanGp.includes(rName) ||
 				rName.includes(cleanGp) ||
-				(loc && cleanGp.includes(loc)) ||
-				(country && cleanGp.includes(country)) ||
-				(cId && cleanGp.includes(cId)) ||
+				(loc && hasToken(cleanGp, loc)) ||
+				(country && hasToken(cleanGp, country)) ||
+				(cId && hasToken(cleanGp, cId)) ||
 				(cleanGp.includes("abu dabi") && rName.includes("abu dhabi")) ||
 				(cleanGp.includes("baréin") && rName.includes("bahrain")) ||
-				(cleanGp.includes("españa") && rName.includes("spain")) ||
+				(cleanGp.includes("españa") && (rName.includes("spain") || rName.includes("spanish"))) ||
 				(cleanGp.includes("países bajos") && rName.includes("dutch")) ||
 				(cleanGp.includes("reino unido") && rName.includes("british")) ||
 				(cleanGp.includes("estados unidos") && rName.includes("united states")) ||

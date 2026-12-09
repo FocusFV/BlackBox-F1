@@ -18,6 +18,12 @@ import {
 	DEFAULT_2027_DRIVERS_STANDINGS,
 	DEFAULT_2027_TEAMS_STANDINGS,
 } from "@/data/seasonRoster";
+import {
+	STANDINGS_2026_DRIVERS,
+	STANDINGS_2026_TEAMS,
+	STANDINGS_2026_TEAM_BREAKDOWN,
+	get2026TeamKey,
+} from "@/data/standings2026";
 import { translateGpName } from "@/lib/f1Translations";
 import {
 	Trophy,
@@ -368,34 +374,8 @@ const constructorColorMap: { [key: string]: string } = {
 	lotus: "#004225", sauber: "#002b49", "alfa romeo": "#8b0000"
 };
 
-// 🏁 Pilotos oficiales finales de la temporada 2026 (23 rondas completas · respaldo offline)
-const DEFAULT_2026_DRIVERS = [
-	{ position: "1", points: "442", Driver: { driverId: "antonelli", code: "ANT", givenName: "Andrea Kimi", familyName: "Antonelli", nationality: "Italian" }, Constructors: [{ name: "Mercedes" }] },
-	{ position: "2", points: "341", Driver: { driverId: "max_verstappen", code: "VER", givenName: "Max", familyName: "Verstappen", nationality: "Dutch" }, Constructors: [{ name: "Red Bull" }] },
-	{ position: "3", points: "294", Driver: { driverId: "russell", code: "RUS", givenName: "George", familyName: "Russell", nationality: "British" }, Constructors: [{ name: "Mercedes" }] },
-	{ position: "4", points: "284", Driver: { driverId: "norris", code: "NOR", givenName: "Lando", familyName: "Norris", nationality: "British" }, Constructors: [{ name: "McLaren" }] },
-	{ position: "5", points: "283", Driver: { driverId: "hamilton", code: "HAM", givenName: "Lewis", familyName: "Hamilton", nationality: "British" }, Constructors: [{ name: "Ferrari" }] },
-	{ position: "6", points: "262", Driver: { driverId: "leclerc", code: "LEC", givenName: "Charles", familyName: "Leclerc", nationality: "Monegasque" }, Constructors: [{ name: "Ferrari" }] },
-	{ position: "7", points: "200", Driver: { driverId: "piastri", code: "PIA", givenName: "Oscar", familyName: "Piastri", nationality: "Australian" }, Constructors: [{ name: "McLaren" }] },
-	{ position: "8", points: "130", Driver: { driverId: "hadjar", code: "HAD", givenName: "Isack", familyName: "Hadjar", nationality: "French" }, Constructors: [{ name: "Red Bull" }] },
-	{ position: "9", points: "91", Driver: { driverId: "lawson", code: "LAW", givenName: "Liam", familyName: "Lawson", nationality: "New Zealander" }, Constructors: [{ name: "RB F1 Team" }] },
-	{ position: "10", points: "54", Driver: { driverId: "gasly", code: "GAS", givenName: "Pierre", familyName: "Gasly", nationality: "French" }, Constructors: [{ name: "Alpine F1 Team" }] },
-	{ position: "11", points: "38", Driver: { driverId: "arvid_lindblad", code: "LIN", givenName: "Arvid", familyName: "Lindblad", nationality: "British" }, Constructors: [{ name: "RB F1 Team" }] },
-	{ position: "12", points: "35", Driver: { driverId: "colapinto", code: "COL", givenName: "Franco", familyName: "Colapinto", nationality: "Argentine" }, Constructors: [{ name: "Alpine F1 Team" }] },
-	{ position: "13", points: "24", Driver: { driverId: "bearman", code: "BEA", givenName: "Oliver", familyName: "Bearman", nationality: "British" }, Constructors: [{ name: "Haas F1 Team" }] },
-	{ position: "14", points: "15", Driver: { driverId: "bortoleto", code: "BOR", givenName: "Gabriel", familyName: "Bortoleto", nationality: "Brazilian" }, Constructors: [{ name: "Audi" }] },
-	{ position: "15", points: "14", Driver: { driverId: "hulkenberg", code: "HUL", givenName: "Nico", familyName: "Hülkenberg", nationality: "German" }, Constructors: [{ name: "Audi" }] },
-	{ position: "16", points: "11", Driver: { driverId: "sainz", code: "SAI", givenName: "Carlos", familyName: "Sainz", nationality: "Spanish" }, Constructors: [{ name: "Williams" }] },
-	{ position: "17", points: "7", Driver: { driverId: "ocon", code: "OCO", givenName: "Esteban", familyName: "Ocon", nationality: "French" }, Constructors: [{ name: "Haas F1 Team" }] },
-	{ position: "18", points: "7", Driver: { driverId: "alonso", code: "ALO", givenName: "Fernando", familyName: "Alonso", nationality: "Spanish" }, Constructors: [{ name: "Aston Martin" }] },
-	{ position: "19", points: "5", Driver: { driverId: "albon", code: "ALB", givenName: "Alexander", familyName: "Albon", nationality: "Thai" }, Constructors: [{ name: "Williams" }] },
-	{ position: "20", points: "1", Driver: { driverId: "tsunoda", code: "TSU", givenName: "Yuki", familyName: "Tsunoda", nationality: "Japanese" }, Constructors: [{ name: "RB F1 Team" }] },
-	{ position: "21", points: "1", Driver: { driverId: "ryo_hirakawa", code: "HIR", givenName: "Ryo", familyName: "Hirakawa", nationality: "Japanese" }, Constructors: [{ name: "Haas F1 Team" }] },
-	{ position: "22", points: "0", Driver: { driverId: "stroll", code: "STR", givenName: "Lance", familyName: "Stroll", nationality: "Canadian" }, Constructors: [{ name: "Aston Martin" }] },
-	{ position: "23", points: "0", Driver: { driverId: "bottas", code: "BOT", givenName: "Valtteri", familyName: "Bottas", nationality: "Finnish" }, Constructors: [{ name: "Cadillac F1 Team" }] },
-	{ position: "24", points: "0", Driver: { driverId: "perez", code: "PER", givenName: "Sergio", familyName: "Pérez", nationality: "Mexican" }, Constructors: [{ name: "Cadillac F1 Team" }] },
-	{ position: "25", points: "0", Driver: { driverId: "rafael_camara", code: "CAM", givenName: "Rafael", familyName: "Camara", nationality: "Brazilian" }, Constructors: [{ name: "Haas F1 Team" }] },
-];
+// 🏁 Pilotos oficiales finales de la temporada 2026 (fuente única de verdad)
+const DEFAULT_2026_DRIVERS = STANDINGS_2026_DRIVERS;
 
 // 🛠️ Escuderías oficiales reales de la temporada 2025 (Campeonato F1 2025)
 const DEFAULT_2025_TEAMS = [
@@ -411,20 +391,8 @@ const DEFAULT_2025_TEAMS = [
 	{ position: "10", points: "22", Constructor: { constructorId: "alpine", name: "Alpine F1 Team" } },
 ];
 
-// 🛠️ Escuderías oficiales finales de la temporada 2026 (23 rondas completas)
-const DEFAULT_2026_TEAMS = [
-	{ position: "1", points: "736", Constructor: { constructorId: "mercedes", name: "Mercedes" } },
-	{ position: "2", points: "545", Constructor: { constructorId: "ferrari", name: "Ferrari" } },
-	{ position: "3", points: "485", Constructor: { constructorId: "red_bull", name: "Red Bull" } },
-	{ position: "4", points: "484", Constructor: { constructorId: "mclaren", name: "McLaren" } },
-	{ position: "5", points: "116", Constructor: { constructorId: "rb", name: "RB F1 Team" } },
-	{ position: "6", points: "89", Constructor: { constructorId: "alpine", name: "Alpine F1 Team" } },
-	{ position: "7", points: "32", Constructor: { constructorId: "haas", name: "Haas F1 Team" } },
-	{ position: "8", points: "29", Constructor: { constructorId: "audi", name: "Audi" } },
-	{ position: "9", points: "16", Constructor: { constructorId: "williams", name: "Williams" } },
-	{ position: "10", points: "7", Constructor: { constructorId: "aston_martin", name: "Aston Martin" } },
-	{ position: "11", points: "0", Constructor: { constructorId: "cadillac", name: "Cadillac F1 Team" } },
-];
+// 🛠️ Escuderías oficiales finales de la temporada 2026 (fuente única de verdad)
+const DEFAULT_2026_TEAMS = STANDINGS_2026_TEAMS;
 
 // 📸 Helper para obtener foto real con mono oficial de competición
 function getDriverAvatarUrl(driverCode?: string, driverId?: string, familyName?: string): string {
@@ -705,79 +673,12 @@ export default function Standings() {
 	// Desglose de puntos por piloto para la escudería seleccionada
 	const teamDriverBreakdown = useMemo(() => {
 		const cName = (selectedConstructor?.teamName || selectedConstructor?.Constructor?.name || "").toLowerCase();
+		const teamKey2026 = year === 2026 ? get2026TeamKey(cName) : null;
+		const official2026List = teamKey2026 ? STANDINGS_2026_TEAM_BREAKDOWN[teamKey2026] : null;
 
-		// Respaldo oficial instantáneo para la temporada 2026 (0ms)
-		if (year === 2026 && (!constructorSeasonResults || constructorSeasonResults.length === 0)) {
-			if (cName.includes("mercedes")) {
-				return [
-					{ name: "A. Antonelli", fullName: "Andrea Kimi Antonelli", code: "ANT", driverId: "antonelli", points: 390, wins: 9, podiums: 17, races: 20 },
-					{ name: "G. Russell", fullName: "George Russell", code: "RUS", driverId: "russell", points: 262, wins: 3, podiums: 8, races: 20 },
-				];
-			}
-			if (cName.includes("red bull")) {
-				return [
-					{ name: "M. Verstappen", fullName: "Max Verstappen", code: "VER", driverId: "max_verstappen", points: 279, wins: 4, podiums: 11, races: 20 },
-					{ name: "I. Hadjar", fullName: "Isack Hadjar", code: "HAD", driverId: "hadjar", points: 122, wins: 1, podiums: 3, races: 20 },
-					{ name: "L. Lawson", fullName: "Liam Lawson", code: "LAW", driverId: "lawson", points: 14, wins: 0, podiums: 0, races: 2 },
-				];
-			}
-			if (cName.includes("ferrari")) {
-				return [
-					{ name: "L. Hamilton", fullName: "Lewis Hamilton", code: "HAM", driverId: "hamilton", points: 261, wins: 2, podiums: 9, races: 20 },
-					{ name: "C. Leclerc", fullName: "Charles Leclerc", code: "LEC", driverId: "leclerc", points: 249, wins: 2, podiums: 8, races: 20 },
-				];
-			}
-			if (cName.includes("mclaren")) {
-				return [
-					{ name: "L. Norris", fullName: "Lando Norris", code: "NOR", driverId: "norris", points: 246, wins: 3, podiums: 10, races: 20 },
-					{ name: "O. Piastri", fullName: "Oscar Piastri", code: "PIA", driverId: "piastri", points: 152, wins: 1, podiums: 5, races: 20 },
-				];
-			}
-			if (cName.includes("racing bulls") || cName === "rb" || cName.includes("rb f1")) {
-				return [
-					{ name: "L. Lawson", fullName: "Liam Lawson", code: "LAW", driverId: "lawson", points: 75, wins: 0, podiums: 1, races: 18 },
-					{ name: "A. Lindblad", fullName: "Arvid Lindblad", code: "LIN", driverId: "arvid_lindblad", points: 38, wins: 0, podiums: 0, races: 20 },
-					{ name: "Y. Tsunoda", fullName: "Yuki Tsunoda", code: "TSU", driverId: "tsunoda", points: 1, wins: 0, podiums: 0, races: 2 },
-				];
-			}
-			if (cName.includes("alpine")) {
-				return [
-					{ name: "P. Gasly", fullName: "Pierre Gasly", code: "GAS", driverId: "gasly", points: 42, wins: 0, podiums: 0, races: 20 },
-					{ name: "F. Colapinto", fullName: "Franco Colapinto", code: "COL", driverId: "colapinto", points: 27, wins: 0, podiums: 0, races: 20 },
-				];
-			}
-			if (cName.includes("haas")) {
-				return [
-					{ name: "O. Bearman", fullName: "Oliver Bearman", code: "BEA", driverId: "bearman", points: 23, wins: 0, podiums: 0, races: 20 },
-					{ name: "E. Ocon", fullName: "Esteban Ocon", code: "OCO", driverId: "ocon", points: 7, wins: 0, podiums: 0, races: 19 },
-					{ name: "R. Hirakawa", fullName: "Ryo Hirakawa", code: "HIR", driverId: "ryo_hirakawa", points: 1, wins: 0, podiums: 0, races: 1 },
-					{ name: "R. Camara", fullName: "Rafael Camara", code: "CAM", driverId: "rafael_camara", points: 0, wins: 0, podiums: 0, races: 1 },
-				];
-			}
-			if (cName.includes("audi")) {
-				return [
-					{ name: "G. Bortoleto", fullName: "Gabriel Bortoleto", code: "BOR", driverId: "bortoleto", points: 14, wins: 0, podiums: 0, races: 20 },
-					{ name: "N. Hülkenberg", fullName: "Nico Hülkenberg", code: "HUL", driverId: "hulkenberg", points: 14, wins: 0, podiums: 0, races: 20 },
-				];
-			}
-			if (cName.includes("williams")) {
-				return [
-					{ name: "C. Sainz", fullName: "Carlos Sainz", code: "SAI", driverId: "sainz", points: 7, wins: 0, podiums: 0, races: 20 },
-					{ name: "A. Albon", fullName: "Alexander Albon", code: "ALB", driverId: "albon", points: 5, wins: 0, podiums: 0, races: 20 },
-				];
-			}
-			if (cName.includes("aston")) {
-				return [
-					{ name: "F. Alonso", fullName: "Fernando Alonso", code: "ALO", driverId: "alonso", points: 7, wins: 0, podiums: 0, races: 20 },
-					{ name: "L. Stroll", fullName: "Lance Stroll", code: "STR", driverId: "stroll", points: 0, wins: 0, podiums: 0, races: 20 },
-				];
-			}
-			if (cName.includes("cadillac")) {
-				return [
-					{ name: "V. Bottas", fullName: "Valtteri Bottas", code: "BOT", driverId: "bottas", points: 0, wins: 0, podiums: 0, races: 20 },
-					{ name: "S. Pérez", fullName: "Sergio Pérez", code: "PER", driverId: "perez", points: 0, wins: 0, podiums: 0, races: 20 },
-				];
-			}
+		// Respaldo oficial instantáneo para la temporada 2026 (0ms · fuente única de verdad)
+		if (year === 2026 && official2026List && (!constructorSeasonResults || constructorSeasonResults.length === 0)) {
+			return official2026List;
 		}
 
 		if (!constructorSeasonResults || constructorSeasonResults.length === 0) return [];
@@ -807,83 +708,31 @@ export default function Standings() {
 		const teamPointsOfficial = parseFloat(selectedConstructor?.points) || 0;
 		const sumDriverPoints = list.reduce((acc, d) => acc + d.points, 0);
 
-		// Si es temporada 2026, aplicamos las contribuciones oficiales exactas que incluyen puntos sprint y transferencias
-		if (year === 2026 && teamPointsOfficial > 0) {
-			const cName = (selectedConstructor?.teamName || selectedConstructor?.Constructor?.name || "").toLowerCase();
-			if (cName.includes("red bull")) {
-				// Verstappen: 279, Hadjar: 122, Lawson: 14 = 415 PTS
-				return list.map(d => {
-					if (d.driverId.includes("verstappen") || d.code === "VER") return { ...d, points: 279 };
-					if (d.driverId.includes("hadjar") || d.code === "HAD") return { ...d, points: 122 };
-					if (d.driverId.includes("lawson") || d.code === "LAW") return { ...d, points: 14 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("racing bulls") || cName === "rb" || cName.includes("rb f1")) {
-				// Lawson: 75, Lindblad: 38, Tsunoda: 1 = 114 PTS
-				return list.map(d => {
-					if (d.driverId.includes("lawson") || d.code === "LAW") return { ...d, points: 75 };
-					if (d.driverId.includes("lindblad") || d.code === "LIN") return { ...d, points: 38 };
-					if (d.driverId.includes("tsunoda") || d.code === "TSU") return { ...d, points: 1 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("mercedes")) {
-				// Antonelli: 390, Russell: 262 = 652 PTS (20 carreras completadas en 2026)
-				return list.map(d => {
-					if (d.driverId.includes("antonelli") || d.code === "ANT") return { ...d, points: 390, races: 20, wins: 8, podiums: 12 };
-					if (d.driverId.includes("russell") || d.code === "RUS") return { ...d, points: 262, races: 20, wins: 3, podiums: 8 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("ferrari")) {
-				// Hamilton: 261, Leclerc: 249 = 510 PTS
-				return list.map(d => {
-					if (d.driverId.includes("hamilton") || d.code === "HAM") return { ...d, points: 261 };
-					if (d.driverId.includes("leclerc") || d.code === "LEC") return { ...d, points: 249 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("mclaren")) {
-				// Norris: 246, Piastri: 152 = 398 PTS
-				return list.map(d => {
-					if (d.driverId.includes("norris") || d.code === "NOR") return { ...d, points: 246 };
-					if (d.driverId.includes("piastri") || d.code === "PIA") return { ...d, points: 152 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("alpine")) {
-				// Gasly: 42, Colapinto: 27 = 69 PTS
-				return list.map(d => {
-					if (d.driverId.includes("gasly") || d.code === "GAS") return { ...d, points: 42 };
-					if (d.driverId.includes("colapinto") || d.code === "COL") return { ...d, points: 27 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("haas")) {
-				// Bearman: 23, Ocon: 7, Hirakawa: 1 = 31 PTS
-				return list.map(d => {
-					if (d.driverId.includes("bearman") || d.code === "BEA") return { ...d, points: 23 };
-					if (d.driverId.includes("ocon") || d.code === "OCO") return { ...d, points: 7 };
-					if (d.driverId.includes("hirakawa") || d.code === "HIR") return { ...d, points: 1 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("audi")) {
-				// Bortoleto: 14, Hülkenberg: 14 = 28 PTS
-				return list.map(d => {
-					if (d.driverId.includes("bortoleto") || d.code === "BOR") return { ...d, points: 14 };
-					if (d.driverId.includes("hulkenberg") || d.code === "HUL") return { ...d, points: 14 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("williams")) {
-				// Sainz: 7, Albon: 5 = 12 PTS
-				return list.map(d => {
-					if (d.driverId.includes("sainz") || d.code === "SAI") return { ...d, points: 7 };
-					if (d.driverId.includes("albon") || d.code === "ALB") return { ...d, points: 5 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			} else if (cName.includes("aston")) {
-				// Alonso: 7, Stroll: 0 = 7 PTS
-				return list.map(d => {
-					if (d.driverId.includes("alonso") || d.code === "ALO") return { ...d, points: 7 };
-					if (d.driverId.includes("stroll") || d.code === "STR") return { ...d, points: 0 };
-					return d;
-				}).sort((a, b) => b.points - a.points);
-			}
+		// Para temporada 2026, unificamos con la fuente única de verdad (incluye Sprint y transferencia de Lawson)
+		if (year === 2026 && official2026List) {
+			return official2026List.map((official) => {
+				const apiMatch = list.find(
+					(d) =>
+						d.code === official.code ||
+						d.driverId === official.driverId ||
+						d.driverId.includes(official.driverId)
+				);
+				if (!apiMatch) return official;
+				// Para Antonelli preservamos sus contadores oficiales completos (23 carreras, 10 victorias, 20 podios)
+				if (official.code === "ANT") {
+					return {
+						...apiMatch,
+						points: official.points,
+						races: Math.max(apiMatch.races, official.races),
+						wins: Math.max(apiMatch.wins, official.wins),
+						podiums: Math.max(apiMatch.podiums, official.podiums),
+					};
+				}
+				return {
+					...apiMatch,
+					points: official.points,
+				};
+			}).sort((a, b) => b.points - a.points);
 		}
 
 		// Para años históricos si la suma no coincide exactamente, distribuir proporcionalmente
@@ -1408,7 +1257,7 @@ export default function Standings() {
 																R{race.round}
 															</span>
 															<p className="font-bold truncate text-white uppercase">
-																{translateGpName(race.raceName)}
+																{translateGpName(race.raceName, language, race.Circuit?.circuitId)}
 															</p>
 															<span className="text-[10px] text-zinc-400 truncate hidden sm:inline">
 																({race.Circuit?.circuitName || ""})
@@ -1576,7 +1425,7 @@ export default function Standings() {
 										<span>{t("standings_page.team_contribution_title", "Aporte al Equipo")}</span>
 									</div>
 
-									{loadingConstructorModal ? (
+									{loadingConstructorModal && teamDriverBreakdown.length === 0 ? (
 										<div className="h-48 flex items-center justify-center text-zinc-500 text-xs font-mono uppercase tracking-widest animate-pulse">
 											{t("standings_page.team_calculating", "Calculando aporte de los pilotos de la escudería...")}
 										</div>
@@ -1669,21 +1518,21 @@ export default function Standings() {
 											})}
 
 											{/* 💡 Explicación de puntos y transferencias de monoplaza 2026 */}
-											{year === 2026 && (selectedConstructor.teamName || "").toLowerCase().includes("red bull") && (
+											{year === 2026 && (selectedConstructor.teamName || selectedConstructor.Constructor?.name || "").toLowerCase().includes("red bull") && (
 												<div className="mt-1 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-zinc-300 font-mono shadow-xs">
 													<span className="text-amber-400 font-bold">💡 Red Bull Racing: </span>
-													Verstappen (279) + Hadjar (122) + Lawson (14) = 415 PTS.
+													Verstappen (341) + Hadjar (130) + Lawson (14) = 485 PTS.
 													<span className="text-zinc-500 block text-[10px] mt-0.5">
 														{t("standings_page.red_bull_transfer_note", "* Incluye 14 PTS de Liam Lawson obtenidos con Red Bull Racing antes de intercambiar butacas con RB.")}
 													</span>
 												</div>
 											)}
-											{year === 2026 && ((selectedConstructor.teamName || "").toLowerCase().includes("racing bulls") || (selectedConstructor.teamName || "").toLowerCase().includes("rb")) && (
+											{year === 2026 && ((selectedConstructor.teamName || selectedConstructor.Constructor?.name || "").toLowerCase().includes("racing bulls") || (selectedConstructor.teamName || selectedConstructor.Constructor?.name || "").toLowerCase().includes("rb")) && (
 												<div className="mt-1 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-zinc-300 font-mono shadow-xs">
 													<span className="text-amber-400 font-bold">💡 RB F1 Team: </span>
-													Lawson (75) + Lindblad (38) + Tsunoda (1) = 114 PTS.
+													Lawson (77) + Lindblad (38) + Tsunoda (1) = 116 PTS.
 													<span className="text-zinc-500 block text-[10px] mt-0.5">
-														{t("standings_page.rb_transfer_note", "* Lawson sumó 75 PTS con RB y 14 con Red Bull = 89 PTS totales en el campeonato oficial de pilotos.")}
+														{t("standings_page.rb_transfer_note", "* Lawson sumó 77 PTS con RB y 14 con Red Bull = 91 PTS totales en el campeonato oficial de pilotos.")}
 													</span>
 												</div>
 											)}

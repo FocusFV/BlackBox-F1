@@ -170,7 +170,7 @@ export default function SessionInfo() {
 	const initialNextSession = getNextCalendarSessionSync();
 	const [nextGpName, setNextGpName] = useState(() => translateGpName(initialNextSession.raceName));
 	const [nextSessionName, setNextSessionName] = useState(() => initialNextSession.sessionName);
-	const [countdown, setCountdown] = useState<string>("--:--:--");
+	const [countdown, setCountdown] = useState<string>("");
 	const [countryCode, setCountryCode] = useState<string | undefined>(() => initialNextSession.countryCode || undefined);
 
 	const calcCountdown = (target: Date) => {
@@ -367,7 +367,15 @@ export default function SessionInfo() {
 						className="text-xl md:text-2xl leading-none font-black text-white font-mono tracking-wider mt-1 sm:mt-1.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] truncate"
 						suppressHydrationWarning
 					>
-						{effectiveSimActive ? t("sessions.on_track", "EN PISTA") : countdown === "EN PISTA" ? t("sessions.on_track", "EN PISTA") : countdown}
+						{effectiveSimActive ? (
+							t("sessions.on_track", "EN PISTA")
+						) : countdown === "EN PISTA" ? (
+							t("sessions.on_track", "EN PISTA")
+						) : countdown ? (
+							countdown
+						) : (
+							<span className="inline-block h-3.5 w-20 rounded bg-zinc-800/80 animate-pulse align-middle" />
+						)}
 					</p>
 				</div>
 			</div>

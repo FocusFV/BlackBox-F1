@@ -133,7 +133,7 @@ export default function Navbar() {
 				<div className="hidden items-center gap-2 md:flex">
 					{/* Botón Café (Más grande, sin fondo gris) */}
 					<Link
-						className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-transparent border border-transparent text-xs font-bold uppercase tracking-widest text-zinc-400 transition-all duration-300 hover:text-amber-400 hover:border-amber-500/20 hover:bg-amber-500/[0.02] active:scale-95 group"
+						className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-transparent border border-transparent text-xs font-bold uppercase tracking-widest text-zinc-400 transition-all duration-300 hover:text-amber-400 hover:border-amber-500/20 hover:bg-amber-500/[0.02] active:scale-95 group whitespace-nowrap"
 						href="https://buymeacoffee.com/focusfv"
 						onClick={(e) => {
 							e.preventDefault();
@@ -141,7 +141,7 @@ export default function Navbar() {
 						}}
 					>
 						<Image src={coffeeIcon} alt="Café" width={20} height={20} className="opacity-70 brightness-0 invert transition-all group-hover:opacity-100 group-hover:text-amber-400 group-hover:scale-105 duration-200" />
-						<span>{t("nav.coffee", "Doname un café")}</span>
+						<span>{t("nav.coffee", "Donar un Cafecito")}</span>
 					</Link>
 
 					{/* 🌐 SELECTOR DE IDIOMA */}
@@ -184,7 +184,7 @@ export default function Navbar() {
 					<div className="flex justify-center items-center">
 						<Link className="flex w-full items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-transparent border border-zinc-800 text-xs text-zinc-400 cursor-pointer hover:border-amber-500/30 hover:text-amber-400 transition-colors" href="https://buymeacoffee.com/focusfv" onClick={(e) => { e.preventDefault(); setIsOpen(false); useSupportModalStore.getState().open(); }}>
 							<Image src={coffeeIcon} alt="Café" width={18} height={18} className="brightness-0 invert opacity-60" />
-							<span>{t("nav.coffee", "Doname un café")}</span>
+							<span>{t("nav.coffee", "Donar un Cafecito")}</span>
 						</Link>
 					</div>
 				</div>

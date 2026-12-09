@@ -161,6 +161,8 @@ export async function GET(request: Request) {
 		"2012",
 	];
 
+	const nonF1SeriesRegex = /\b(f2|f3|formula\s*2|formula\s*3|f1\s*academy|academy|porsche|supercup|fia\s*f2|fia\s*f3)\b/i;
+
 	const sessionMap: Record<string, YouTubeSessionVideo> = {};
 
 	for (const v of allVideos) {
@@ -170,6 +172,7 @@ export async function GET(request: Request) {
 		const matchesGp = keywords.some((k) => normalized.includes(k));
 		if (!matchesGp) continue;
 
+		if (nonF1SeriesRegex.test(normalized)) continue;
 		if (forbidden.some((w) => normalized.includes(w))) continue;
 
 		const base = {

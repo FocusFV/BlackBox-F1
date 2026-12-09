@@ -584,7 +584,7 @@ export default function Page() {
 			<LocalDevSwitch mode={devMode} onModeChange={handleDevModeChange} />
 
 			{/* 📢 Desktop Leaderboard Display Ad (728x90) - Zona de descanso visual inferior */}
-			<div className="hidden md:flex justify-center items-center w-full my-6">
+			<div className="relative z-10 hidden md:flex justify-center items-center w-full mt-8 mb-4">
 				<AdSlot
 					key={`dashboard-leaderboard-ad-${showTelemetry ? "live" : "parc-ferme"}`}
 					slotId={env.NEXT_PUBLIC_AD_SLOT_LEADERBOARD}

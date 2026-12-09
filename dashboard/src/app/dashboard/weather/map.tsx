@@ -9,7 +9,7 @@ import { fetchCoords } from "@/lib/geocode";
 import { useDataStore } from "@/stores/useDataStore";
 import { getNextCalendarSessionSync } from "@/lib/sessionSchedule";
 
-export function WeatherMap() {
+export function WeatherMap({ isLiveSessionRunning = false }: { isLiveSessionRunning?: boolean }) {
 	const { t } = useTranslation();
 	const meeting = useDataStore((state) => state.state?.SessionInfo?.Meeting);
 	const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -29,9 +29,9 @@ export function WeatherMap() {
 			const nextCal = getNextCalendarSessionSync();
 			let coords: { lat: number; lon: number } = isSim
 				? { lat: 19.4042, lon: -99.0907 }
-				: { lat: nextCal.lat ?? 24.4672, lon: nextCal.lon ?? 54.6031 };
+				: { lat: nextCal.lat ?? 26.0325, lon: nextCal.lon ?? 50.5106 };
 
-			if (meeting?.Location && meeting?.Country?.Name) {
+			if (isLiveSessionRunning && meeting?.Location && meeting?.Country?.Name) {
 				try {
 					const [coordsC, coordsA] = await Promise.all([
 						fetchCoords(`${meeting.Country.Name}, ${meeting.Location} circuit`),

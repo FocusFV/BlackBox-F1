@@ -12,16 +12,28 @@ interface GpNameRecord {
 const GP_TRANSLATIONS_TABLE: Record<string, GpNameRecord> = {
 	"bahrain pre-season testing": { es: "Tests Pretemporada Baréin", en: "Bahrain Pre-Season Testing", pt: "Testes Pré-Temporada Bahrein" },
 	"pre-season testing": { es: "Tests de Pretemporada", en: "Pre-Season Testing", pt: "Testes de Pré-Temporada" },
+	"bahrain grand prix in malaysia": { es: "Gran Premio de Malasia", en: "Malaysian Grand Prix", pt: "Grande Prêmio da Malásia" },
+	malaysia: { es: "Gran Premio de Malasia", en: "Malaysian Grand Prix", pt: "Grande Prêmio da Malásia" },
+	malaysian: { es: "Gran Premio de Malasia", en: "Malaysian Grand Prix", pt: "Grande Prêmio da Malásia" },
+	sepang: { es: "Gran Premio de Malasia", en: "Malaysian Grand Prix", pt: "Grande Prêmio da Malásia" },
 	australia: { es: "Gran Premio de Australia", en: "Australian Grand Prix", pt: "Grande Prêmio da Austrália" },
+	australian: { es: "Gran Premio de Australia", en: "Australian Grand Prix", pt: "Grande Prêmio da Austrália" },
 	china: { es: "Gran Premio de China", en: "Chinese Grand Prix", pt: "Grande Prêmio da China" },
+	chinese: { es: "Gran Premio de China", en: "Chinese Grand Prix", pt: "Grande Prêmio da China" },
 	japan: { es: "Gran Premio de Japón", en: "Japanese Grand Prix", pt: "Grande Prêmio do Japão" },
+	japanese: { es: "Gran Premio de Japón", en: "Japanese Grand Prix", pt: "Grande Prêmio do Japão" },
 	bahrain: { es: "Gran Premio de Baréin", en: "Bahrain Grand Prix", pt: "Grande Prêmio do Bahrein" },
+	bahraini: { es: "Gran Premio de Baréin", en: "Bahrain Grand Prix", pt: "Grande Prêmio do Bahrein" },
 	"saudi arabia": { es: "Gran Premio de Arabia Saudita", en: "Saudi Arabian Grand Prix", pt: "Grande Prêmio da Arábia Saudita" },
+	"saudi arabian": { es: "Gran Premio de Arabia Saudita", en: "Saudi Arabian Grand Prix", pt: "Grande Prêmio da Arábia Saudita" },
 	miami: { es: "Gran Premio de Miami", en: "Miami Grand Prix", pt: "Grande Prêmio de Miami" },
 	"emilia romagna": { es: "Gran Premio de Emilia-Romaña", en: "Emilia Romagna Grand Prix", pt: "Grande Prêmio da Emília-Romanha" },
+	"emilia-romagna": { es: "Gran Premio de Emilia-Romaña", en: "Emilia Romagna Grand Prix", pt: "Grande Prêmio da Emília-Romanha" },
 	monaco: { es: "Gran Premio de Mónaco", en: "Monaco Grand Prix", pt: "Grande Prêmio de Mônaco" },
 	canada: { es: "Gran Premio de Canadá", en: "Canadian Grand Prix", pt: "Grande Prêmio do Canadá" },
+	canadian: { es: "Gran Premio de Canadá", en: "Canadian Grand Prix", pt: "Grande Prêmio do Canadá" },
 	spain: { es: "Gran Premio de España", en: "Spanish Grand Prix", pt: "Grande Prêmio da Espanha" },
+	spanish: { es: "Gran Premio de España", en: "Spanish Grand Prix", pt: "Grande Prêmio da Espanha" },
 	barcelona: { es: "Gran Premio de Barcelona", en: "Barcelona Grand Prix", pt: "Grande Prêmio de Barcelona" },
 	madrid: { es: "Gran Premio de España (Madrid)", en: "Spanish Grand Prix (Madrid)", pt: "Grande Prêmio da Espanha (Madri)" },
 	madring: { es: "Gran Premio de España (Madrid)", en: "Spanish Grand Prix (Madrid)", pt: "Grande Prêmio da Espanha (Madri)" },
@@ -32,31 +44,40 @@ const GP_TRANSLATIONS_TABLE: Record<string, GpNameRecord> = {
 	turkish: { es: "Gran Premio de Turquía", en: "Turkish Grand Prix", pt: "Grande Prêmio da Turquia" },
 	istanbul: { es: "Gran Premio de Turquía", en: "Turkish Grand Prix", pt: "Grande Prêmio da Turquia" },
 	austria: { es: "Gran Premio de Austria", en: "Austrian Grand Prix", pt: "Grande Prêmio da Áustria" },
+	austrian: { es: "Gran Premio de Austria", en: "Austrian Grand Prix", pt: "Grande Prêmio da Áustria" },
 	"great britain": { es: "Gran Premio de Gran Bretaña", en: "British Grand Prix", pt: "Grande Prêmio da Grã-Bretanha" },
+	british: { es: "Gran Premio de Gran Bretaña", en: "British Grand Prix", pt: "Grande Prêmio da Grã-Bretanha" },
 	silverstone: { es: "Gran Premio de Gran Bretaña", en: "British Grand Prix", pt: "Grande Prêmio da Grã-Bretanha" },
 	hungary: { es: "Gran Premio de Hungría", en: "Hungarian Grand Prix", pt: "Grande Prêmio da Hungria" },
+	hungarian: { es: "Gran Premio de Hungría", en: "Hungarian Grand Prix", pt: "Grande Prêmio da Hungria" },
 	belgium: { es: "Gran Premio de Bélgica", en: "Belgian Grand Prix", pt: "Grande Prêmio da Bélgica" },
+	belgian: { es: "Gran Premio de Bélgica", en: "Belgian Grand Prix", pt: "Grande Prêmio da Bélgica" },
 	spa: { es: "Gran Premio de Bélgica", en: "Belgian Grand Prix", pt: "Grande Prêmio da Bélgica" },
 	netherlands: { es: "Gran Premio de los Países Bajos", en: "Dutch Grand Prix", pt: "Grande Prêmio dos Países Baixos" },
+	dutch: { es: "Gran Premio de los Países Bajos", en: "Dutch Grand Prix", pt: "Grande Prêmio dos Países Baixos" },
 	zandvoort: { es: "Gran Premio de los Países Bajos", en: "Dutch Grand Prix", pt: "Grande Prêmio dos Países Baixos" },
 	italy: { es: "Gran Premio de Italia", en: "Italian Grand Prix", pt: "Grande Prêmio da Itália" },
+	italian: { es: "Gran Premio de Italia", en: "Italian Grand Prix", pt: "Grande Prêmio da Itália" },
 	monza: { es: "Gran Premio de Italia", en: "Italian Grand Prix", pt: "Grande Prêmio da Itália" },
 	azerbaijan: { es: "Gran Premio de Azerbaiyán", en: "Azerbaijan Grand Prix", pt: "Grande Prêmio do Azerbaijão" },
+	azerbaijani: { es: "Gran Premio de Azerbaiyán", en: "Azerbaijan Grand Prix", pt: "Grande Prêmio do Azerbaijão" },
 	baku: { es: "Gran Premio de Azerbaiyán", en: "Azerbaijan Grand Prix", pt: "Grande Prêmio do Azerbaijão" },
 	singapore: { es: "Gran Premio de Singapur", en: "Singapore Grand Prix", pt: "Grande Prêmio de Cingapura" },
-	malaysia: { es: "Gran Premio de Malasia", en: "Malaysian Grand Prix", pt: "Grande Prêmio da Malásia" },
-	sepang: { es: "Gran Premio de Malasia", en: "Malaysian Grand Prix", pt: "Grande Prêmio da Malásia" },
+	singaporean: { es: "Gran Premio de Singapur", en: "Singapore Grand Prix", pt: "Grande Prêmio de Cingapura" },
 	"united states": { es: "Gran Premio de los Estados Unidos", en: "United States Grand Prix", pt: "Grande Prêmio dos Estados Unidos" },
 	austin: { es: "Gran Premio de los Estados Unidos", en: "United States Grand Prix", pt: "Grande Prêmio dos Estados Unidos" },
 	cota: { es: "Gran Premio de los Estados Unidos", en: "United States Grand Prix", pt: "Grande Prêmio dos Estados Unidos" },
 	"mexico city": { es: "Gran Premio de la Ciudad de México", en: "Mexico City Grand Prix", pt: "Grande Prêmio da Cidade do México" },
 	mexico: { es: "Gran Premio de México", en: "Mexico City Grand Prix", pt: "Grande Prêmio do México" },
+	mexican: { es: "Gran Premio de México", en: "Mexico City Grand Prix", pt: "Grande Prêmio do México" },
 	"são paulo": { es: "Gran Premio de São Paulo", en: "São Paulo Grand Prix", pt: "Grande Prêmio de São Paulo" },
 	"sao paulo": { es: "Gran Premio de São Paulo", en: "São Paulo Grand Prix", pt: "Grande Prêmio de São Paulo" },
 	brazil: { es: "Gran Premio de São Paulo", en: "São Paulo Grand Prix", pt: "Grande Prêmio de São Paulo" },
+	brazilian: { es: "Gran Premio de São Paulo", en: "São Paulo Grand Prix", pt: "Grande Prêmio de São Paulo" },
 	interlagos: { es: "Gran Premio de São Paulo", en: "São Paulo Grand Prix", pt: "Grande Prêmio de São Paulo" },
 	"las vegas": { es: "Gran Premio de Las Vegas", en: "Las Vegas Grand Prix", pt: "Grande Prêmio de Las Vegas" },
 	qatar: { es: "Gran Premio de Catar", en: "Qatar Grand Prix", pt: "Grande Prêmio do Catar" },
+	qatari: { es: "Gran Premio de Catar", en: "Qatar Grand Prix", pt: "Grande Prêmio do Catar" },
 	losail: { es: "Gran Premio de Catar", en: "Qatar Grand Prix", pt: "Grande Prêmio do Catar" },
 	"abu dhabi": { es: "Gran Premio de Abu Dabi", en: "Abu Dhabi Grand Prix", pt: "Grande Prêmio de Abu Dhabi" },
 	yas: { es: "Gran Premio de Abu Dabi", en: "Abu Dhabi Grand Prix", pt: "Grande Prêmio de Abu Dhabi" },
@@ -238,19 +259,41 @@ export function translateCountry(country?: string, lang: F1Lang = "es"): string 
 	return country;
 }
 
-export function translateGpName(rawName?: string, lang: F1Lang = "es"): string {
+function hasWholeToken(haystack: string, needle: string): boolean {
+	if (!haystack || !needle) return false;
+	const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return new RegExp(`(?:^|[^a-z0-9áéíóúãõñç])${escaped}(?:$|[^a-z0-9áéíóúãõñç])`, "i").test(haystack);
+}
+
+export function translateGpName(rawName?: string, lang: F1Lang = "es", circuitId?: string): string {
 	if (!rawName) {
 		return lang === "en" ? "Grand Prix" : lang === "pt" ? "Grande Prêmio" : "Gran Premio";
 	}
-	const clean = rawName
-		.toLowerCase()
+	const cId = (circuitId || "").toLowerCase().trim();
+	if (cId === "sepang") {
+		return GP_TRANSLATIONS_TABLE.malaysia[lang] || GP_TRANSLATIONS_TABLE.malaysia.es;
+	}
+	if (cId === "madring") {
+		return GP_TRANSLATIONS_TABLE.spain[lang] || GP_TRANSLATIONS_TABLE.spain.es;
+	}
+
+	const rawLower = rawName.toLowerCase().trim();
+	const clean = rawLower
 		.replace(/^(gran premio de la|gran premio de los|gran premio del|gran premio de|gran premio|grande prêmio da|grande prêmio do|grande prêmio de|grande prêmio)\s+/i, "")
 		.replace(/\s+(grand prix|gp)$/i, "")
 		.trim();
 
-	// Buscar primero por coincidencia exacta o en la tabla
+	// 1. Coincidencia exacta primero
+	if (GP_TRANSLATIONS_TABLE[rawLower]) {
+		return GP_TRANSLATIONS_TABLE[rawLower][lang] || GP_TRANSLATIONS_TABLE[rawLower].es;
+	}
+	if (GP_TRANSLATIONS_TABLE[clean]) {
+		return GP_TRANSLATIONS_TABLE[clean][lang] || GP_TRANSLATIONS_TABLE[clean].es;
+	}
+
+	// 2. Coincidencia por palabra completa (evita que "spa" haga match con "spanish")
 	for (const [key, record] of Object.entries(GP_TRANSLATIONS_TABLE)) {
-		if (clean === key || clean.includes(key) || rawName.toLowerCase().includes(key)) {
+		if (hasWholeToken(clean, key) || hasWholeToken(rawLower, key)) {
 			return record[lang] || record.es;
 		}
 	}

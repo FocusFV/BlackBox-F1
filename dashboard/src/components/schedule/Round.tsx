@@ -91,6 +91,12 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 		? round.sessions.filter((s) => Date.parse(s.start) > nowMs)[0]
 		: undefined;
 
+	const displayStart = round.sessions[0]?.start || round.start;
+	const displayEnd = round.sessions[round.sessions.length - 1]?.start || round.end;
+	const isCrossMonth =
+		mounted &&
+		new Date(displayStart).getMonth() !== new Date(displayEnd).getMonth();
+
 	return (
 		<div
 			onClick={() => {
@@ -139,7 +145,7 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 					<div className="flex flex-col min-w-0 flex-1">
 						<div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
 							<h3 className="text-sm sm:text-base font-black tracking-tight text-white uppercase font-sans leading-snug">
-								{translateGpName(round.name, language)}
+								{translateGpName(round.name, language, calRound?.Circuit?.circuitId)}
 							</h3>
 
 							{round.name === nextName && !hideBadge && (
@@ -180,7 +186,13 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 							</span>
 							{/* Fecha móvil visible y completa sin competir con el título */}
 							<span className="sm:hidden text-[11px] font-black uppercase tracking-wider text-amber-400 font-mono shrink-0">
-								{mounted ? `${formatMonth(round.start, round.end, language)} ${formatDayRange(round.start, round.end, language)}` : "..."}
+								{mounted ? (
+									isCrossMonth
+										? formatDayRange(displayStart, displayEnd, language)
+										: `${formatMonth(displayStart, displayEnd, language)} ${formatDayRange(displayStart, displayEnd, language)}`
+								) : (
+									<span className="inline-block h-3 w-16 rounded bg-zinc-800/80 animate-pulse align-middle" />
+								)}
 							</span>
 						</div>
 					</div>
@@ -200,12 +212,24 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 
 				{/* Fecha en desktop (columna derecha clásica) */}
 				<div className="hidden sm:flex text-right flex-col items-end shrink-0 whitespace-nowrap pl-2">
-					<span className="text-xs font-black uppercase tracking-wider text-amber-400">
-						{mounted ? formatMonth(round.start, round.end, language) : "..."}
-					</span>
-					<span className="text-[10px] font-bold text-zinc-400 tracking-wider">
-						{mounted ? formatDayRange(round.start, round.end, language) : "..."}
-					</span>
+					{mounted ? (
+						isCrossMonth ? (
+							<span className="text-xs font-black uppercase tracking-wider text-amber-400">
+								{formatDayRange(displayStart, displayEnd, language)}
+							</span>
+						) : (
+							<>
+								<span className="text-xs font-black uppercase tracking-wider text-amber-400">
+									{formatMonth(displayStart, displayEnd, language)}
+								</span>
+								<span className="text-[10px] font-bold text-zinc-400 tracking-wider">
+									{formatDayRange(displayStart, displayEnd, language)}
+								</span>
+							</>
+						)
+					) : (
+						<span className="inline-block h-4 w-20 rounded bg-zinc-800/80 animate-pulse" />
+					)}
 				</div>
 			</div>
 
@@ -225,10 +249,10 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 									{/* ENCABEZADO DEL DÍA */}
 									<div className="flex items-center justify-center gap-2 mb-3 pb-2 border-b border-zinc-900/80 text-center">
 										<span className="text-xs font-black tracking-widest uppercase text-white font-sans">
-											{mounted ? t(`schedule_page.days_${dayNameEnglish}` as any, dayNameEnglish).toUpperCase() : "..."}
+											{mounted ? t(`schedule_page.days_${dayNameEnglish}` as any, dayNameEnglish).toUpperCase() : <span className="inline-block h-3 w-14 rounded bg-zinc-800/80 animate-pulse align-middle" />}
 										</span>
 										<span className="text-[11px] font-mono font-bold text-amber-400/90 tracking-wide bg-zinc-900/90 px-2 py-0.5 rounded-md border border-zinc-800">
-											{mounted ? formatDayMonthShort(dayDate, language) : "-- · ---"}
+											{mounted ? formatDayMonthShort(dayDate, language) : <span className="inline-block h-3 w-12 rounded bg-zinc-800/80 animate-pulse align-middle" />}
 										</span>
 									</div>
 
@@ -301,7 +325,11 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 														)}
 														suppressHydrationWarning
 													>
-														{mounted ? formatLocalTime12h(session.start) : "--:-- --"}
+														{mounted ? (
+															formatLocalTime12h(session.start)
+														) : (
+															<span className="inline-block h-3.5 w-16 rounded bg-zinc-800/80 animate-pulse align-middle" />
+														)}
 													</span>
 												</div>
 											);

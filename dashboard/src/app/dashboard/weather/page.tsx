@@ -7,6 +7,7 @@ import { useDataStore } from "@/stores/useDataStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { simulator } from "@/lib/simulatorFeed";
 import { getNextCalendarSessionSync } from "@/lib/sessionSchedule";
+import { ACTIVE_SEASON } from "@/lib/seasonCalendar";
 import { getCircuitDetails } from "@/lib/circuitBackdrops";
 import { translateGpName, translateCountry } from "@/lib/f1Translations";
 
@@ -28,13 +29,14 @@ export default function WeatherPage() {
 	// 📡 Feed oficial en vivo
 	const weatherData = useDataStore((state) => state?.state?.WeatherData);
 	const trackStatus = useDataStore((state) => state?.state?.TrackStatus);
+	const sessionStatus = useDataStore((state) => state?.state?.SessionStatus?.Status);
 	const mensajesControl = useDataStore((state) => state?.state?.RaceControlMessages?.Messages) ?? [];
 	const sessionInfo = useDataStore((state) => state?.state?.SessionInfo);
 	const infoSesionMilitar = sessionInfo as any;
 	const nextCal = getNextCalendarSessionSync();
 	const calCircuit = getCircuitDetails(nextCal.raceName, nextCal.country, nextCal.circuitId);
 
-	// 🌦️ Telemetría meteorológica de alta precisión (Open-Meteo)
+	// 🌦️ Telemetría meteorológica de alta precisión (Open-Meteo, solo respaldo para sesión activa)
 	const [backupWeather, setBackupWeather] = useState<{
 		airTemp: string;
 		trackTemp: string;
@@ -60,8 +62,8 @@ export default function WeatherPage() {
 				const isSim = typeof window !== "undefined" && (
 					sessionStorage.getItem("f1_pitwall_sim") === "active" || simulator.getActive()
 				);
-				const lat = isSim ? 19.4042 : (nextCal.lat ?? 24.4672);
-				const lon = isSim ? -99.0907 : (nextCal.lon ?? 54.6031);
+				const lat = isSim ? 19.4042 : (nextCal.lat ?? 26.0325);
+				const lon = isSim ? -99.0907 : (nextCal.lon ?? 50.5106);
 				const res = await fetch(
 					`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation&timezone=auto`
 				);
@@ -105,52 +107,69 @@ export default function WeatherPage() {
 
 	const isSimActive = typeof window !== "undefined" && (sessionStorage.getItem("f1_pitwall_sim") === "active" || simulator.getActive());
 
-	const isLiveTelemetryPresent = Boolean(
-		(weatherData?.AirTemp && weatherData.AirTemp !== "0.0" && weatherData.AirTemp !== "0") || isSimActive
+	const isSessionArchived = Boolean(
+		sessionStatus === "Ends" ||
+		sessionStatus === "Finalised" ||
+		sessionStatus === "Finished" ||
+		infoSesionMilitar?.SessionStatus === "Finalised" ||
+		infoSesionMilitar?.SessionStatus === "Ends" ||
+		infoSesionMilitar?.SessionStatus === "Complete" ||
+		infoSesionMilitar?.ArchiveStatus?.Status === "Complete"
 	);
 
 	const isLiveSessionRunning = Boolean(
-		(infoSesionMilitar?.SessionStatus &&
-		infoSesionMilitar.SessionStatus !== "Finalised" &&
-		infoSesionMilitar.SessionStatus !== "Complete" &&
-		infoSesionMilitar?.Name) || isSimActive
+		isSimActive ||
+		(!isSessionArchived &&
+			infoSesionMilitar?.Name &&
+			(sessionStatus === "Started" ||
+				sessionStatus === "Running" ||
+				sessionStatus === "PitsOpen" ||
+				sessionStatus === "StartedOnTime"))
 	);
 
+	// Alinear siempre con el próximo evento de la cabecera cuando no hay sesión en curso (nunca mostrar datos archivados de la última carrera como actuales)
 	const gpNombre = isSimActive
 		? "GRAN PREMIO DE LA CIUDAD DE MÉXICO 2026"
-		: infoSesionMilitar?.Meeting?.OfficialName
+		: isLiveSessionRunning && infoSesionMilitar?.Meeting?.OfficialName
 		? infoSesionMilitar.Meeting.OfficialName.toUpperCase()
-		: `${translateGpName(nextCal.raceName, language).toUpperCase()} 2026`;
+		: `${translateGpName(nextCal.raceName, language).toUpperCase()} ${ACTIVE_SEASON}`;
 
 	const sesionNombre = isSimActive
 		? "CARRERA"
 		: isLiveSessionRunning && infoSesionMilitar?.Name
 		? (infoSesionMilitar.Name === "Race" ? "CARRERA" : infoSesionMilitar.Name.toUpperCase())
-		: t("weather.between_sessions", "ENTRE SESIONES · PISTA EN PAUSA");
+		: language === "en"
+		? "STANDBY · NO LIVE SESSION"
+		: language === "pt"
+		? "EM ESPERA · SEM SESSÃO ATIVA"
+		: "EN ESPERA · SIN SESIÓN EN CURSO";
 
 	const circuitoNombre = isSimActive
 		? "AUTÓDROMO HERMANOS RODRÍGUEZ"
-		: infoSesionMilitar?.Meeting?.Circuit?.ShortName
+		: isLiveSessionRunning && infoSesionMilitar?.Meeting?.Circuit?.ShortName
 		? infoSesionMilitar.Meeting.Circuit.ShortName.toUpperCase()
 		: (nextCal.circuitName || calCircuit.name).toUpperCase();
 
 	const paisGP = isSimActive
 		? "MÉXICO"
-		: infoSesionMilitar?.Meeting?.Country?.Name
+		: isLiveSessionRunning && infoSesionMilitar?.Meeting?.Country?.Name
 		? infoSesionMilitar.Meeting.Country.Name.toUpperCase()
 		: translateCountry(nextCal.country || calCircuit.country, language).toUpperCase();
 
-	// 🌡️ Variables climáticas activas (con guardas seguras para evitar errores de lectura)
-	const tempAire = weatherData?.AirTemp ?? backupWeather.airTemp;
-	const tempPista = weatherData?.TrackTemp ?? backupWeather.trackTemp;
-	const humedad = weatherData?.Humidity ?? backupWeather.humidity;
-	const presion = weatherData?.Pressure ?? backupWeather.pressure;
-	const velViento = weatherData?.WindSpeed ?? backupWeather.windSpeed;
-	const dirVientoGrados = weatherData?.WindDirection ?? backupWeather.windDir;
-	const tieneLluvia = weatherData?.Rainfall ? weatherData.Rainfall === "1" : backupWeather.rainfall;
+	// 🌡️ Variables climáticas activas (solo se usan datos FIA en vivo si hay sesión en curso)
+	const tempAire = isLiveSessionRunning ? (weatherData?.AirTemp ?? backupWeather.airTemp) : null;
+	const tempPista = isLiveSessionRunning ? (weatherData?.TrackTemp ?? backupWeather.trackTemp) : null;
+	const humedad = isLiveSessionRunning ? (weatherData?.Humidity ?? backupWeather.humidity) : null;
+	const presion = isLiveSessionRunning ? (weatherData?.Pressure ?? backupWeather.pressure) : null;
+	const velViento = isLiveSessionRunning ? (weatherData?.WindSpeed ?? backupWeather.windSpeed) : null;
+	const dirVientoGrados = isLiveSessionRunning ? (weatherData?.WindDirection ?? backupWeather.windDir) : null;
+	const tieneLluvia = isLiveSessionRunning
+		? (weatherData?.Rainfall ? weatherData.Rainfall === "1" : backupWeather.rainfall)
+		: false;
 
 	// 🧭 Conversión de grados a coordenadas cardinales
-	const obtenerPuntoCardinal = (grados: string | number) => {
+	const obtenerPuntoCardinal = (grados: string | number | null) => {
+		if (grados === null) return "--";
 		const g = Number(grados);
 		if (isNaN(g)) return "NORESTE (NE) ↗";
 		const direcciones = [
@@ -170,16 +189,20 @@ export default function WeatherPage() {
 	const vientoCardinal = obtenerPuntoCardinal(dirVientoGrados);
 	const estadoPistaMensaje = isLiveSessionRunning
 		? (trackStatus?.Message ? trackStatus.Message.toUpperCase() : "PISTA HABILITADA")
-		: "ENTRE SESIONES · PISTA EN PAUSA";
+		: language === "en"
+		? "STANDBY · AWAITING NEXT TRACK SESSION"
+		: language === "pt"
+		? "EM ESPERA · AGUARDANDO PRÓXIMA SESSÃO"
+		: "EN ESPERA · AGUARDANDO PRÓXIMA SESIÓN EN PISTA";
 
-	const ultimosMensajes = [...mensajesControl].reverse().slice(0, 5);
+	const ultimosMensajes = isLiveSessionRunning ? [...mensajesControl].reverse().slice(0, 5) : [];
 
 	return (
 		<div className="relative h-full w-full bg-[#030305] text-zinc-200 font-mono text-sm overflow-y-auto md:overflow-hidden p-3 flex flex-col md:grid md:grid-cols-12 md:grid-rows-6 gap-3.5 sm:gap-4">
 			
 			{/* 🛰️ MONITOR ALFA: RADAR SATELITAL DE PRECIPITACIÓN */}
 			<div className="md:col-span-5 md:row-span-4 relative border border-zinc-900 rounded-xl overflow-hidden bg-black shadow-2xl min-h-[300px] md:min-h-0">
-				<WeatherMap />
+				<WeatherMap isLiveSessionRunning={isLiveSessionRunning} />
 				<div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-10 bg-black/90 border border-[#00A19B]/30 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded text-[10px] sm:text-xs text-[#00A19B] tracking-wider sm:tracking-widest font-bold max-w-[calc(100%-20px)] truncate shadow-lg backdrop-blur-md">
 					<span className="sm:hidden">🛰️ {t("weather.radar_compact", "RADAR DOPPLER · NUBOSIDAD")}</span>
 					<span className="hidden sm:inline">🛰️ {t("weather.radar_title", "RADAR SATELITAL DOPPLER // CAPA NUBOSA")}</span>
@@ -191,7 +214,7 @@ export default function WeatherPage() {
 				<div className="absolute inset-0 bg-[linear-gradient(to_right,#0c0e12_1px,transparent_1px),linear-gradient(to_bottom,#0c0e12_1px,transparent_1px)] bg-[size:1.5rem_1.5rem] opacity-60" />
 				
 				<div className="w-full h-full relative z-10 flex items-center justify-center filter drop-shadow-[0_0_15px_rgba(0,161,155,0.25)]">
-					<Map circuitKey={isSimActive ? 65 : (infoSesionMilitar?.Meeting?.Circuit?.Key || calCircuit.circuitKey)} />
+					<Map circuitKey={isSimActive ? 65 : isLiveSessionRunning ? (infoSesionMilitar?.Meeting?.Circuit?.Key || calCircuit.circuitKey) : calCircuit.circuitKey} />
 				</div>
 
 				<div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-10 bg-black/90 border border-zinc-800 px-2 py-1 sm:px-3 sm:py-1.5 rounded text-[8.5px] min-[360px]:text-[9px] min-[400px]:text-[10px] sm:text-xs text-zinc-300 tracking-normal sm:tracking-widest font-bold shadow-lg backdrop-blur-md whitespace-nowrap">
@@ -206,14 +229,16 @@ export default function WeatherPage() {
 					<div className="border-b border-zinc-900 pb-2.5 flex flex-wrap items-center justify-between gap-2">
 						<span className="text-[#00A19B] font-bold tracking-wider text-xs shrink-0">{t("weather.weather_control", "// CONTROL METEOROLÓGICO")}</span>
 						<span className="text-[10px] sm:text-[11px] text-zinc-400 font-bold px-2 py-0.5 rounded bg-zinc-900/90 border border-zinc-800 shrink-0">
-							{isLiveSessionRunning ? t("common.live_badge", "● EN VIVO") : t("common.paused_badge", "● PISTA EN PAUSA")}
+							{isLiveSessionRunning ? t("common.live_badge", "● EN VIVO") : t("common.paused_badge", "● EN ESPERA")}
 						</span>
 					</div>
 
 					{/* Bloque de Ubicación y Evento Real */}
 					<div className="bg-black/60 border border-zinc-900 p-3 rounded-lg border-l-4 border-l-[#00A19B] flex flex-col gap-1.5">
 						<div className="flex items-center justify-between gap-2">
-							<p className="text-[10px] text-zinc-500 tracking-wider uppercase font-bold">{t("weather.fia_event", "EVENTO OFICIAL FIA")}</p>
+							<p className="text-[10px] text-zinc-500 tracking-wider uppercase font-bold">
+								{isLiveSessionRunning ? t("weather.fia_event", "EVENTO OFICIAL FIA") : (language === "en" ? "NEXT OFFICIAL EVENT" : language === "pt" ? "PRÓXIMO EVENTO OFICIAL" : "PRÓXIMO EVENTO OFICIAL")}
+							</p>
 							<span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#00A19B]/10 text-[#00A19B] border border-[#00A19B]/20 shrink-0">
 								{sesionNombre}
 							</span>
@@ -228,50 +253,66 @@ export default function WeatherPage() {
 						</div>
 					</div>
 					
-					{/* Matriz Completa de Variables */}
-					<div className="space-y-2 sm:space-y-2.5">
-						<div className="grid grid-cols-2 gap-2">
-							<div className="bg-black/40 border border-zinc-900 p-2 sm:p-2.5 rounded-lg">
-								<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.air_temp", "Temp. Aire")}</p>
-								<p className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono mt-0.5">{tempAire}<span className="text-xs text-zinc-500">°C</span></p>
+					{/* Matriz Completa de Variables (En vivo) o Estado de Espera (Sin sesión en curso) */}
+					{isLiveSessionRunning ? (
+						<div className="space-y-2 sm:space-y-2.5">
+							<div className="grid grid-cols-2 gap-2">
+								<div className="bg-black/40 border border-zinc-900 p-2 sm:p-2.5 rounded-lg">
+									<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.air_temp", "Temp. Aire")}</p>
+									<p className="text-xl sm:text-2xl font-bold text-zinc-100 font-mono mt-0.5">{tempAire}<span className="text-xs text-zinc-500">°C</span></p>
+								</div>
+								<div className="bg-black/40 border border-zinc-900 p-2 sm:p-2.5 rounded-lg border-b-2 border-b-amber-500">
+									<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.track_temp", "Temp. Pista")}</p>
+									<p className="text-xl sm:text-2xl font-bold text-amber-400 font-mono mt-0.5">{tempPista}<span className="text-xs text-amber-500/60">°C</span></p>
+								</div>
 							</div>
-							<div className="bg-black/40 border border-zinc-900 p-2 sm:p-2.5 rounded-lg border-b-2 border-b-amber-500">
-								<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.track_temp", "Temp. Pista")}</p>
-								<p className="text-xl sm:text-2xl font-bold text-amber-400 font-mono mt-0.5">{tempPista}<span className="text-xs text-amber-500/60">°C</span></p>
-							</div>
-						</div>
 
-						<div className="grid grid-cols-2 gap-2">
-							<div className="bg-black/40 border border-zinc-900 p-2 sm:p-2.5 rounded-lg">
-								<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.humidity", "Humedad")}</p>
-								<p className="text-lg sm:text-xl font-bold text-zinc-200 mt-0.5">{humedad}<span className="text-xs text-zinc-400">%</span></p>
+							<div className="grid grid-cols-2 gap-2">
+								<div className="bg-black/40 border border-zinc-900 p-2 sm:p-2.5 rounded-lg">
+									<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.humidity", "Humedad")}</p>
+									<p className="text-lg sm:text-xl font-bold text-zinc-200 mt-0.5">{humedad}<span className="text-xs text-zinc-400">%</span></p>
+								</div>
+								<div className="bg-black/40 border border-zinc-900 p-2 sm:p-2.5 rounded-lg">
+									<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.pressure", "Presión Atm.")}</p>
+									<p className="text-lg sm:text-xl font-bold text-zinc-200 mt-0.5">{presion}<span className="text-[10px] text-zinc-500"> hPa</span></p>
+								</div>
 							</div>
-							<div className="bg-black/40 border border-zinc-900 p-2 sm:p-2.5 rounded-lg">
-								<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.pressure", "Presión Atm.")}</p>
-								<p className="text-lg sm:text-xl font-bold text-zinc-200 mt-0.5">{presion}<span className="text-[10px] text-zinc-500"> hPa</span></p>
-							</div>
-						</div>
 
-						<div className="bg-black/40 border border-zinc-900 p-2.5 sm:p-3 rounded-lg flex items-center justify-between">
-							<div>
-								<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.wind", "Vel. Viento")}</p>
-								<p className="text-xl sm:text-2xl font-bold text-zinc-100 mt-0.5">{velViento}<span className="text-xs text-zinc-500"> km/h</span></p>
+							<div className="bg-black/40 border border-zinc-900 p-2.5 sm:p-3 rounded-lg flex items-center justify-between">
+								<div>
+									<p className="text-[11px] text-zinc-500 uppercase tracking-wider font-bold">{t("weather.wind", "Vel. Viento")}</p>
+									<p className="text-xl sm:text-2xl font-bold text-zinc-100 mt-0.5">{velViento}<span className="text-xs text-zinc-500"> km/h</span></p>
+								</div>
+								<div className="text-right">
+									<p className="text-[10px] text-zinc-600 uppercase tracking-wider font-bold">{t("weather.wind_dir", "Dirección")}</p>
+									<p className="text-[11px] font-bold text-[#00A19B] mt-1 tracking-tight">{vientoCardinal}</p>
+									<p className="text-[10px] text-zinc-500 font-sans font-semibold">{t("weather.azimuth", "Azimut:")} {dirVientoGrados}°</p>
+								</div>
 							</div>
-							<div className="text-right">
-								<p className="text-[10px] text-zinc-600 uppercase tracking-wider font-bold">{t("weather.wind_dir", "Dirección")}</p>
-								<p className="text-[11px] font-bold text-[#00A19B] mt-1 tracking-tight">{vientoCardinal}</p>
-								<p className="text-[10px] text-zinc-500 font-sans font-semibold">{t("weather.azimuth", "Azimut:")} {dirVientoGrados}°</p>
-							</div>
-						</div>
 
-						{/* Estado de Precipitación */}
-						<div className={`p-2 sm:p-2.5 rounded-lg border text-center font-bold text-xs ${tieneLluvia ? "bg-blue-950/40 border-blue-800 text-blue-400 animate-pulse" : "bg-black/40 border-zinc-900 text-zinc-400"}`}>
-							{tieneLluvia ? t("weather.water_detected", "⚠️ ADVERTENCIA: DETECCIÓN DE AGUA ACTIVA") : t("weather.track_dry", "✓ MONITOREO AMBIENTAL: PISTA SECA")}
+							{/* Estado de Precipitación */}
+							<div className={`p-2 sm:p-2.5 rounded-lg border text-center font-bold text-xs ${tieneLluvia ? "bg-blue-950/40 border-blue-800 text-blue-400 animate-pulse" : "bg-black/40 border-zinc-900 text-zinc-400"}`}>
+								{tieneLluvia ? t("weather.water_detected", "⚠️ ADVERTENCIA: DETECCIÓN DE AGUA ACTIVA") : t("weather.track_dry", "✓ MONITOREO AMBIENTAL: PISTA SECA")}
+							</div>
 						</div>
-					</div>
+					) : (
+						<div className="bg-black/50 border border-zinc-800/80 rounded-xl p-4 sm:p-5 flex flex-col items-center justify-center text-center gap-2.5 my-2">
+							<span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-bold uppercase tracking-widest">
+								<span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+								{language === "en" ? "METEOROLOGY STANDBY" : language === "pt" ? "METEOROLOGIA EM ESPERA" : "METEOROLOGÍA EN ESPERA"}
+							</span>
+							<p className="text-xs text-zinc-300 font-sans leading-relaxed">
+								{language === "en"
+									? "No official F1 session is currently running on track. Live FIA track temperature, wind and rain telemetry will activate automatically when the next session begins."
+									: language === "pt"
+									? "Nenhuma sessão oficial da F1 está em andamento na pista. A telemetria meteorológica FIA (pista, ar, vento e chuva) será ativada automaticamente ao iniciar a próxima sessão."
+									: "No hay ninguna sesión oficial en pista en este momento. Los sensores meteorológicos FIA (temperatura de asfalto, aire, viento y lluvia) se activarán automáticamente al iniciar la próxima sesión."}
+							</p>
+						</div>
+					)}
 				</div>
 
-				<div className="text-[10px] sm:text-[11px] font-bold tracking-wider text-emerald-400 border border-zinc-900 py-2 sm:py-2.5 rounded-lg bg-black/40 shadow-inner text-center mt-3 px-2 break-words">
+				<div className={`text-[10px] sm:text-[11px] font-bold tracking-wider border border-zinc-900 py-2 sm:py-2.5 rounded-lg bg-black/40 shadow-inner text-center mt-3 px-2 break-words ${isLiveSessionRunning ? "text-emerald-400" : "text-amber-400/90"}`}>
 					● {estadoPistaMensaje}
 				</div>
 			</div>
