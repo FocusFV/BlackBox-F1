@@ -10,6 +10,7 @@ use tokio_tungstenite::connect_async;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tracing::{error, info};
 
+use crate::services::recorder::SessionRecorder;
 use crate::services::state_service::StateService;
 
 #[derive(Deserialize)]
@@ -45,6 +46,7 @@ fn read_env_var(var_name: &str) -> String {
 pub async fn ingest_f1(
     state_service: StateService,
     update_sender: Sender<String>,
+    recorder: SessionRecorder,
 ) -> Result<(), Error> {
     let client = Client::builder()
         .timeout(Duration::from_secs(15))
@@ -168,6 +170,7 @@ pub async fn ingest_f1(
                                 info!("¡Recibido estado inicial completo de F1 Live Timing! ({} temas recibidos)", result.len());
                                 // 🛡️ Reseteamos con el snapshot fresco completo de FOM para eliminar pilotos de sesiones pasadas
                                 let full_initial = Value::Object(result.clone());
+                                recorder.record_initial(&full_initial);
                                 state_service.set_state(full_initial).await.ok();
 
                                 for (topic, payload) in result {
@@ -194,6 +197,7 @@ pub async fn ingest_f1(
                                             state_update.insert(topic.to_string(), payload.clone());
                                             let update_obj = Value::Object(state_update);
 
+                                            recorder.record_update(topic, payload);
                                             state_service.update_state(update_obj.clone()).await.ok();
                                             let _ = update_sender.send(update_obj.to_string());
                                         }

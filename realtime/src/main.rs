@@ -3,11 +3,13 @@ use shared::tracing_subscriber;
 use tokio::sync::broadcast;
 use tracing::warn;
 
+use crate::services::recorder::SessionRecorder;
 use crate::services::state_service::StateService;
 
 mod f1;
 mod http_server;
 mod services {
+    pub mod recorder;
     pub mod state_service;
 }
 
@@ -16,15 +18,17 @@ async fn main() -> Result<(), Error> {
     tracing_subscriber();
 
     let state_service = StateService::new();
+    let recorder = SessionRecorder::from_env();
 
     let (sender, _) = broadcast::channel::<String>(16);
 
     {
         let state_service = state_service.clone();
         let sender = sender.clone();
+        let recorder = recorder.clone();
         tokio::spawn(async move {
             loop {
-                match f1::ingest_f1(state_service.clone(), sender.clone()).await {
+                match f1::ingest_f1(state_service.clone(), sender.clone(), recorder.clone()).await {
                     Ok(_) => {}
                     Err(err) => {
                         warn!(?err, "ingest_f1 method returned error");

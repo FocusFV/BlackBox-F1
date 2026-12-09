@@ -9,6 +9,7 @@ import { utcToLocalMs } from "@/lib/utcToLocalMs";
 
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useDataStore } from "@/stores/useDataStore";
+import { useReplayStore } from "@/stores/useReplayStore";
 
 import { useBuffer } from "@/hooks/useBuffer";
 import { useStatefulBuffer } from "@/hooks/useStatefulBuffer";
@@ -205,6 +206,7 @@ export const useDataEngine = ({ updateState, updatePosition, updateCarData }: Pr
 	};
 
 	const handleCurrentState = () => {
+		if (useReplayStore.getState().active) return;
 		const delay = delayRef.current;
 
 		if (delay === 0) {

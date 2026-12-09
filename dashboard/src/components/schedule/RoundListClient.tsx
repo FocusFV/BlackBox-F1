@@ -4,7 +4,6 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import clsx from "clsx";
 import { Timer, CheckCircle2 } from "lucide-react";
-import { utc } from "moment";
 
 import Round from "@/components/schedule/Round";
 import type { Round as RoundType } from "@/types/schedule.type";
@@ -18,14 +17,15 @@ type Props = {
 };
 
 function isRoundFinished(round: RoundType): boolean {
+	const nowMs = Date.now();
 	const raceSession = round.sessions?.find((s) => s.kind.toLowerCase() === "race");
 	const lastSession = round.sessions?.[round.sessions.length - 1];
-	const endTime = raceSession
-		? utc(raceSession.end)
+	const endMs = raceSession
+		? Date.parse(raceSession.end)
 		: lastSession
-		? utc(lastSession.end)
-		: utc(round.end).endOf("day");
-	return round.over || endTime.isBefore(utc());
+		? Date.parse(lastSession.end)
+		: Date.parse(round.end);
+	return round.over || endMs < nowMs;
 }
 
 export default function RoundListClient({ schedule, nextName, season = ACTIVE_SEASON }: Props) {

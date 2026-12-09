@@ -755,7 +755,7 @@ export const CIRCUITS_DATABASE: Record<string, CircuitDetails> = {
 	portimao: {
 		key: "portimao",
 		circuitKey: 147,
-		imageUrl: "/circuits/default.webp",
+		imageUrl: "/circuits/portimao.jpg",
 		name: "Autódromo Internacional do Algarve",
 		gpName: "Gran Premio de Portugal",
 		country: "Portugal",
@@ -785,7 +785,7 @@ export const CIRCUITS_DATABASE: Record<string, CircuitDetails> = {
 	madring: {
 		key: "madring",
 		circuitKey: 153,
-		imageUrl: "/circuits/barcelona.webp",
+		imageUrl: "/circuits/madring.jpg",
 		name: "Circuito de Madrid (Madring)",
 		gpName: "Gran Premio de España (Madrid)",
 		country: "España",
@@ -815,7 +815,7 @@ export const CIRCUITS_DATABASE: Record<string, CircuitDetails> = {
 	istanbul: {
 		key: "istanbul",
 		circuitKey: 59,
-		imageUrl: "/circuits/default.webp",
+		imageUrl: "/circuits/istanbul.jpg",
 		name: "Istanbul Park",
 		gpName: "Gran Premio de Turquía",
 		country: "Turquía",
@@ -894,4 +894,39 @@ export function getCircuitDetails(gpName?: string, countryRaw?: string, circuitI
 
 export function getCircuitBackdropUrl(gpName?: string, countryRaw?: string, circuitId?: string): string {
 	return getCircuitDetails(gpName, countryRaw, circuitId).imageUrl;
+}
+
+// ⏱️ Pérdida promedio oficial en Pit Lane (entrada + detención 2.5s + salida) en segundos por circuitKey
+const CIRCUIT_PIT_LOSS_SEC: Record<number, number> = {
+	63: 23.0,  // Bahrain
+	149: 20.5, // Jeddah
+	10: 21.5,  // Melbourne
+	46: 22.5,  // Suzuka
+	49: 23.0,  // Shanghai
+	151: 21.5, // Miami
+	23: 19.5,  // Montreal
+	22: 19.5,  // Monaco
+	147: 22.0, // Portimão
+	2: 20.5,   // Silverstone
+	19: 21.0,  // Red Bull Ring
+	7: 22.5,   // Spa
+	4: 21.0,   // Hungaroring
+	39: 24.5,  // Monza
+	153: 22.0, // Madring (Madrid)
+	144: 20.5, // Baku
+	59: 21.5,  // Istanbul
+	61: 28.5,  // Singapore
+	9: 21.5,   // Austin (COTA)
+	65: 22.0,  // Mexico City
+	14: 21.5,  // Interlagos
+	152: 20.5, // Las Vegas
+	150: 25.0, // Lusail (Qatar)
+	70: 21.5,  // Yas Marina (Abu Dhabi)
+};
+
+export function getCircuitPitLossSec(circuitKey?: number | null): number {
+	if (circuitKey && CIRCUIT_PIT_LOSS_SEC[circuitKey]) {
+		return CIRCUIT_PIT_LOSS_SEC[circuitKey];
+	}
+	return 22.0;
 }

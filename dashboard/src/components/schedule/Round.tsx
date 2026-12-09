@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useId } from "react";
-import { utc } from "moment";
 import clsx from "clsx";
 import { AnimatePresence } from "motion/react";
 import {
@@ -43,6 +42,18 @@ const countryCodeMap: Record<string, string> = {
 	Madrid: "esp", Madring: "esp", Portimão: "por", Portimao: "por"
 };
 
+const WEEKDAYS_EN = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+function formatLocalTime12h(iso: string): string {
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "--:-- --";
+	let h = d.getHours();
+	const m = String(d.getMinutes()).padStart(2, "0");
+	const ampm = h >= 12 ? "PM" : "AM";
+	h = h % 12 || 12;
+	return `${String(h).padStart(2, "0")}:${m} ${ampm}`;
+}
+
 export default function Round({ round, nextName, hideBadge = false }: Props) {
 	const { t, language } = useTranslation();
 	const [mounted, setMounted] = useState(false);
@@ -58,18 +69,26 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 		setMounted(true);
 	}, []);
 
+	const nowMs = Date.now();
 	const raceSession = round.sessions.find((s) => s.kind.toLowerCase() === "race");
+	const lastSession = round.sessions[round.sessions.length - 1];
 	const isRoundOver = raceSession
-		? utc(raceSession.end).isBefore(utc())
-		: utc(round.end).endOf("day").isBefore(utc());
+		? Date.parse(raceSession.end) < nowMs
+		: lastSession
+		? Date.parse(lastSession.end) < nowMs
+		: Date.parse(round.end) < nowMs;
 
 	const isTargetRound = nextName ? round.name === nextName : !hideBadge;
 	// 🟢 CORRECCIÓN: Solo está en vivo si hay una sesión actualmente transcurriendo en pista
-	const liveSession = round.sessions.find((s) => utc().isBetween(utc(s.start), utc(s.end)));
+	const liveSession = round.sessions.find((s) => {
+		const sStart = Date.parse(s.start);
+		const sEnd = Date.parse(s.end);
+		return nowMs >= sStart && nowMs <= sEnd;
+	});
 	const isLiveNow = Boolean(liveSession);
 
 	const upcomingSession = isTargetRound
-		? round.sessions.filter((s) => utc(s.start) > utc())[0]
+		? round.sessions.filter((s) => Date.parse(s.start) > nowMs)[0]
 		: undefined;
 
 	return (
@@ -195,8 +214,8 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 				{!isRoundOver ? (
 					<div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
 						{groupSessionByDay(round.sessions).map((day, i) => {
-							const localMoment = mounted ? utc(day.date).local() : utc(day.date);
-							const dayNameEnglish = localMoment.format("dddd").toLowerCase();
+							const dayDate = new Date(day.date);
+							const dayNameEnglish = WEEKDAYS_EN[mounted ? dayDate.getDay() : dayDate.getUTCDay()] || "friday";
 
 							return (
 								<div
@@ -209,15 +228,17 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 											{mounted ? t(`schedule_page.days_${dayNameEnglish}` as any, dayNameEnglish).toUpperCase() : "..."}
 										</span>
 										<span className="text-[11px] font-mono font-bold text-amber-400/90 tracking-wide bg-zinc-900/90 px-2 py-0.5 rounded-md border border-zinc-800">
-											{mounted ? formatDayMonthShort(localMoment, language) : "-- · ---"}
+											{mounted ? formatDayMonthShort(dayDate, language) : "-- · ---"}
 										</span>
 									</div>
 
 									{/* LISTA DE SESIONES */}
 									<div className="flex flex-col gap-2.5 flex-1 justify-around">
 										{day.sessions.map((session, j) => {
-											const isCurrentLive = utc().isBetween(utc(session.start), utc(session.end));
-											const isPast = utc(session.end).isBefore(utc());
+											const sStartMs = Date.parse(session.start);
+											const sEndMs = Date.parse(session.end);
+											const isCurrentLive = nowMs >= sStartMs && nowMs <= sEndMs;
+											const isPast = sEndMs < nowMs;
 											const isNextTarget =
 												!isCurrentLive &&
 												isTargetRound &&
@@ -280,7 +301,7 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 														)}
 														suppressHydrationWarning
 													>
-														{mounted ? utc(session.start).local().format("hh:mm A") : "--:-- --"}
+														{mounted ? formatLocalTime12h(session.start) : "--:-- --"}
 													</span>
 												</div>
 											);

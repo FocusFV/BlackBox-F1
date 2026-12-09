@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { duration, utc } from "moment";
 import clsx from "clsx";
 
 import type { Session } from "@/types/schedule.type";
@@ -22,53 +21,39 @@ export default function Countdown({ next, type, countryName, eventName }: Props)
 		[number | null, number | null, number | null, number | null]
 	>([null, null, null, null]);
 
-	const nextMoment = utc(next.start);
-	const requestRef = useRef<number | null>(null);
+	const nextStartMs = Date.parse(next.start);
+	const nextEndMs = Date.parse(next.end);
+	const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-	// Usamos un ref auxiliar para controlar los valores reales en cada frame sin causar re-renders
+	// Usamos un ref auxiliar para controlar los valores reales sin causar re-renders innecesarios
 	const currentValuesRef = useRef<string>("");
 
 	useEffect(() => {
 		const calculateTime = () => {
-			const diff = duration(nextMoment.diff(utc()));
-			const daysVal = Math.floor(diff.asDays());
+			const diffMs = Math.max(0, nextStartMs - Date.now());
+			const totalSecs = Math.floor(diffMs / 1000);
+			const nextDays = Math.floor(totalSecs / 86400);
+			const nextHours = Math.floor((totalSecs % 86400) / 3600);
+			const nextMinutes = Math.floor((totalSecs % 3600) / 60);
+			const nextSeconds = totalSecs % 60;
 
-			const nextDays = diff.asSeconds() > 0 ? daysVal : 0;
-			const nextHours = diff.asSeconds() > 0 ? diff.hours() : 0;
-			const nextMinutes = diff.asSeconds() > 0 ? diff.minutes() : 0;
-			const nextSeconds = diff.asSeconds() > 0 ? diff.seconds() : 0;
-
-			// Creamos un string único con el tiempo actual (ej: "4-12-30-55")
 			const timeString = `${nextDays}-${nextHours}-${nextMinutes}-${nextSeconds}`;
+			if (currentValuesRef.current === timeString) return;
 
-			// 🟢 CORRECCIÓN CLAVE: Si el string es idéntico, frenamos el frame antes de tocar a React
-			if (currentValuesRef.current === timeString) {
-				return; 
-			}
-
-			// Si cambió, guardamos la nueva marca y actualizamos el estado
 			currentValuesRef.current = timeString;
 			setDuration([nextDays, nextHours, nextMinutes, nextSeconds]);
 		};
 
-		// Ejecutamos al toque en el render inicial para evitar el efecto de parpadeo gris
 		calculateTime();
+		intervalRef.current = setInterval(calculateTime, 500);
 
-		const animateNextFrame = () => {
-			calculateTime();
-			requestRef.current = requestAnimationFrame(animateNextFrame);
-		};
-
-		requestRef.current = requestAnimationFrame(animateNextFrame);
-		
 		return () => {
-			if (requestRef.current) cancelAnimationFrame(requestRef.current);
+			if (intervalRef.current) clearInterval(intervalRef.current);
 		};
-	// 🟢 FIX DE DEPENDENCIAS: Escuchamos el string primitivo del inicio de la sesión. 
-	// Moment no va a poder romper el bucle ahora porque el string no cambia de referencia.
-	}, [next.start, nextMoment]);
+	}, [nextStartMs]);
 
-	const isLiveNow = utc().isBetween(utc(next.start), utc(next.end));
+	const nowMs = Date.now();
+	const isLiveNow = nowMs >= nextStartMs && nowMs <= nextEndMs;
 
 	const actionText = (() => {
 		const raw = (next.kind || "").toLowerCase().replace(/\s+/g, "");

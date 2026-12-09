@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { utc } from "moment";
 
 import RoundListClient from "@/components/schedule/RoundListClient";
 import type { Round as RoundType } from "@/types/schedule.type";
@@ -35,10 +34,10 @@ export default function Schedule() {
 		};
 	}, []);
 
-	// 🧠 Buscamos el evento activo/próximo comparando con el endMoment corregido
+	const nowMs = Date.now();
 	const next =
 		schedule.find((round) => {
-			return utc(round.end) > utc();
+			return Date.parse(round.end) > nowMs;
 		}) || schedule[schedule.length - 1];
 
 	return (

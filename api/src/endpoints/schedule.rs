@@ -311,23 +311,107 @@ async fn fetch_schedule_from_ergast(year: i32) -> Result<Vec<Round>, anyhow::Err
     Ok(rounds)
 }
 
+async fn fetch_schedule_from_openf1(year: i32) -> Result<Vec<Round>, anyhow::Error> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(6))
+        .build()?;
+
+    let meetings_url = format!("https://api.openf1.org/v1/meetings?year={}", year);
+    let sessions_url = format!("https://api.openf1.org/v1/sessions?year={}", year);
+
+    let (meetings_res, sessions_res) = tokio::join!(
+        client.get(&meetings_url).send(),
+        client.get(&sessions_url).send()
+    );
+
+    let meetings: Vec<serde_json::Value> = meetings_res?.json().await?;
+    let all_sessions: Vec<serde_json::Value> = sessions_res?.json().await?;
+    let utc_now = Utc::now();
+
+    let mut rounds = Vec::new();
+
+    for m in meetings {
+        let mk = match m.get("meeting_key").and_then(|v| v.as_i64()) {
+            Some(k) => k,
+            None => continue,
+        };
+        let name = m
+            .get("meeting_name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Formula 1 Grand Prix")
+            .to_string();
+        let country_name = m
+            .get("country_name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Unknown")
+            .to_string();
+
+        let mut sessions: Vec<Session> = all_sessions
+            .iter()
+            .filter(|s| s.get("meeting_key").and_then(|v| v.as_i64()) == Some(mk))
+            .filter_map(|s| {
+                let kind = s.get("session_name")?.as_str()?.to_string();
+                let start = DateTime::parse_from_rfc3339(s.get("date_start")?.as_str()?)
+                    .ok()?
+                    .with_timezone(&Utc);
+                let end = DateTime::parse_from_rfc3339(s.get("date_end")?.as_str()?)
+                    .ok()?
+                    .with_timezone(&Utc);
+                Some(Session { kind, start, end })
+            })
+            .collect();
+
+        sessions.sort_unstable_by(|a, b| a.start.cmp(&b.start));
+
+        if let (Some(first), Some(last)) = (sessions.first(), sessions.last()) {
+            rounds.push(Round {
+                name,
+                country_name,
+                country_key: None,
+                start: first.start,
+                end: last.end,
+                over: last.end < utc_now,
+                sessions,
+            });
+        }
+    }
+
+    rounds.sort_unstable_by(|a, b| a.start.cmp(&b.start));
+    Ok(rounds)
+}
+
 #[io_cached(
     map_error = r##"|e| anyhow::anyhow!(format!("disk cache error {:?}", e))"##,
     disk = true,
     time = 1800
 )]
 async fn get_schedule(year: i32) -> Result<Vec<Round>, anyhow::Error> {
+    if let Ok(rounds) = fetch_schedule_from_openf1(year).await {
+        if !rounds.is_empty() {
+            return Ok(rounds);
+        }
+    }
     match fetch_ical_schedule(year).await {
         Ok(rounds) if !rounds.is_empty() => Ok(rounds),
         Ok(_) | Err(_) => {
-            warn!("eCal schedule no disponible o vacío para {}. Usando fallback API Jolpica/Ergast...", year);
+            warn!("eCal/OpenF1 schedule vacío para {}. Usando fallback API Jolpica/Ergast...", year);
             fetch_schedule_from_ergast(year).await
         }
     }
 }
 
+fn active_schedule_year() -> i32 {
+    let now = chrono::Utc::now();
+    // Si estamos en diciembre tras el cierre de la temporada, consultar el calendario del año siguiente
+    if now.month() == 12 && now.day() >= 8 {
+        now.year() + 1
+    } else {
+        now.year()
+    }
+}
+
 pub async fn get() -> Result<axum::Json<Vec<Round>>, axum::http::StatusCode> {
-    let year = chrono::Utc::now().year();
+    let year = active_schedule_year();
     let schedule = get_schedule(year).await;
 
     match schedule {
@@ -340,7 +424,7 @@ pub async fn get() -> Result<axum::Json<Vec<Round>>, axum::http::StatusCode> {
 }
 
 pub async fn get_next() -> Result<axum::Json<Round>, axum::http::StatusCode> {
-    let year = chrono::Utc::now().year();
+    let year = active_schedule_year();
     let schedule = get_schedule(year).await;
 
     match schedule {

@@ -63,6 +63,9 @@ type SettingsStore = {
 	autoPlayFavoriteRadios: boolean;
 	setAutoPlayFavoriteRadios: (autoPlayFavoriteRadios: boolean) => void;
 
+	pitWallNotifications: boolean;
+	setPitWallNotifications: (pitWallNotifications: boolean) => void;
+
 	delayIsPaused: boolean;
 	setDelayIsPaused: (delayIsPaused: boolean) => void;
 };
@@ -132,6 +135,9 @@ export const useSettingsStore = create<SettingsStore>()(
 
 				autoPlayFavoriteRadios: true,
 				setAutoPlayFavoriteRadios: (autoPlayFavoriteRadios: boolean) => set({ autoPlayFavoriteRadios }),
+
+				pitWallNotifications: false,
+				setPitWallNotifications: (pitWallNotifications: boolean) => set({ pitWallNotifications }),
 
 				delayIsPaused: true,
 				setDelayIsPaused: (delayIsPaused: boolean) => set({ delayIsPaused }),

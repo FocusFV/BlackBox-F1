@@ -15,6 +15,7 @@ import { triggerHaptic } from "@/lib/haptics";
 import { getCalendarGpContextSync, getSmartGpContext, type SmartGpContext } from "@/lib/sessionSchedule";
 import { simulator } from "@/lib/simulatorFeed";
 import { useTranslation } from "@/hooks/useTranslation";
+import { DRIVER_COLORS_2027, ROSTER_2027 } from "@/data/seasonRoster";
 
 interface DriverResult {
 	pos: string;
@@ -37,17 +38,14 @@ interface DriverResult {
 type SessionTab = "RACE" | "QUALY" | "SPRINT" | "FP3" | "FP2" | "FP1" | "SQ";
 
 const driverNationalityMap: Record<string, string> = {
-	COL: "ar", VER: "nl", HAM: "gb", RUS: "gb", LEC: "mc", SAI: "es",
-	NOR: "gb", PIA: "au", ALB: "th", GAS: "fr", OCO: "fr", HUL: "de",
-	TSU: "jp", RIC: "au", BOT: "fi", ZHO: "cn", MAG: "dk", STR: "ca",
-	ALO: "es", PER: "mx", BEA: "gb", HAD: "fr", BOR: "br", LIN: "gb",
-	LAW: "nz", ANT: "it", CAM: "br", HIR: "jp",
+	...Object.fromEntries(ROSTER_2027.map((d) => [d.code, d.countryCode])),
+	TSU: "jp", RIC: "au", ZHO: "cn", MAG: "dk", OCO: "fr", HIR: "jp",
 	// Rookies y pilotos de pruebas
 	MIN: "it", HER: "us", FOR: "it", BRO: "gb", BEG: "se", SLA: "gb",
 	DOO: "au", DRU: "br", OWA: "mx", POU: "fr", ARO: "ee", MAI: "in",
 	IWA: "jp", MAL: "bb", HAU: "no", FIT: "br", MAR: "es", VES: "dk",
 	SCH: "de", MSC: "de", SHW: "il", SAR: "us", DEV: "nl", LAT: "ca",
-	GIO: "it", KUB: "pl", KVY: "ru", MAZ: "ru", RAI: "fi", VET: "de"
+	GIO: "it", KUB: "pl", KVY: "ru", MAZ: "ru", RAI: "fi", VET: "de",
 };
 
 const getDriverFlag = (code?: string, name?: string): string => {
@@ -74,40 +72,19 @@ const getDriverFlag = (code?: string, name?: string): string => {
 };
 
 const driverTeamColorMap: Record<string, { bg: string; text: string }> = {
-	NOR: { bg: "#ff8700", text: "#ffffff" },
-	PIA: { bg: "#ff8700", text: "#ffffff" },
-	LEC: { bg: "#e10600", text: "#ffffff" },
-	HAM: { bg: "#e10600", text: "#ffffff" },
-	VER: { bg: "#061d43", text: "#ffffff" },
-	HAD: { bg: "#061d43", text: "#ffffff" },
-	LIN: { bg: "#061d43", text: "#ffffff" },
-	PER: { bg: "#94a3b8", text: "#000000" }, // Cadillac F1 Team
-	RUS: { bg: "#00d2be", text: "#ffffff" },
-	ANT: { bg: "#00d2be", text: "#ffffff" },
-	ALO: { bg: "#006f62", text: "#ffffff" },
-	STR: { bg: "#006f62", text: "#ffffff" },
-	GAS: { bg: "#0093cc", text: "#ffffff" }, // Alpine
-	COL: { bg: "#0093cc", text: "#ffffff" }, // Alpine
-	BEA: { bg: "#e10600", text: "#ffffff" }, // Haas F1 Team
-	CAM: { bg: "#e10600", text: "#ffffff" }, // Haas F1 Team
-	HIR: { bg: "#e10600", text: "#ffffff" }, // Haas F1 Team
-	OCO: { bg: "#e10600", text: "#ffffff" },
+	...Object.fromEntries(
+		Object.entries(DRIVER_COLORS_2027).map(([code, hex]) => [
+			code,
+			{ bg: hex, text: hex === "#94A3B8" || hex === "#C0C0C0" ? "#000000" : "#ffffff" },
+		])
+	),
 	MAG: { bg: "#373737", text: "#ffffff" },
-	LAW: { bg: "#4b77ff", text: "#ffffff" },
-	TSU: { bg: "#4b77ff", text: "#ffffff" },
-	ALB: { bg: "#005aff", text: "#ffffff" },
-	SAI: { bg: "#005aff", text: "#ffffff" },
-	BOT: { bg: "#94a3b8", text: "#000000" }, // Cadillac F1 Team
-	HUL: { bg: "#c0c0c0", text: "#000000" }, // Audi
-	BOR: { bg: "#c0c0c0", text: "#000000" }, // Audi
-	// Rookies
-	MIN: { bg: "#0093cc", text: "#ffffff" }, // Alpine
-	FOR: { bg: "#ff8700", text: "#ffffff" }, // McLaren
-	BRO: { bg: "#005aff", text: "#ffffff" }, // Williams
-	HER: { bg: "#94a3b8", text: "#000000" }, // Cadillac
-	BEG: { bg: "#e10600", text: "#ffffff" }, // Ferrari
-	SLA: { bg: "#c0c0c0", text: "#000000" }, // Audi
-	DOO: { bg: "#0093cc", text: "#ffffff" }, // Alpine
+	MIN: { bg: "#0093cc", text: "#ffffff" },
+	FOR: { bg: "#ff8700", text: "#ffffff" },
+	BRO: { bg: "#005aff", text: "#ffffff" },
+	HER: { bg: "#94a3b8", text: "#000000" },
+	BEG: { bg: "#e10600", text: "#ffffff" },
+	SLA: { bg: "#c0c0c0", text: "#000000" },
 };
 
 const TeamLogo: React.FC<{ teamName: string }> = ({ teamName }) => {

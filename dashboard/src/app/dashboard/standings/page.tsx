@@ -1,13 +1,8 @@
 "use client";
-import { utc } from "moment";
+import { formatShortUtcDate } from "@/lib/dateFormatter";
 
 function formatUpcomingRaceDate(_round: string | number, rawDate: string): string {
-	try {
-		const m = utc(rawDate);
-		return m.isValid() ? m.format("DD · MMM").toUpperCase() : rawDate;
-	} catch {
-		return rawDate;
-	}
+	return formatShortUtcDate(rawDate);
 }
 
 

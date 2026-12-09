@@ -401,6 +401,28 @@ export default function Settings() {
 							</div>
 						</div>
 
+						<div className="flex items-start gap-3 bg-zinc-900/30 p-3.5 rounded-xl border border-zinc-900">
+							<Toggle
+								enabled={settings.pitWallNotifications}
+								setEnabled={async (v) => {
+									if (v && typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {
+										const perm = await Notification.requestPermission();
+										settings.setPitWallNotifications(perm === "granted");
+										return;
+									}
+									settings.setPitWallNotifications(v);
+								}}
+							/>
+							<div className="flex flex-col">
+								<span className="text-xs font-bold text-zinc-200 uppercase">
+									{t("settings.pitwall_notifications", "Notificaciones del Navegador (SC / Bandera Roja / Boxes)")}
+								</span>
+								<span className="text-[11px] text-zinc-400 font-sans mt-0.5 leading-snug">
+									{t("settings.pitwall_notifications_desc", "Envía avisos nativos aunque tengas la pestaña en segundo plano cuando sale Safety Car, Bandera Roja o tu piloto favorito entra a boxes.")}
+								</span>
+							</div>
+						</div>
+
 						{settings.raceControlChime && (
 							<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/60 mt-3">
 								<div className="flex items-center gap-3">

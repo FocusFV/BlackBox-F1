@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { utc } from "moment";
 
 import Countdown from "@/components/schedule/Countdown";
 import Round from "@/components/schedule/Round";
@@ -39,16 +38,17 @@ export default function NextRound() {
 		);
 	}
 
+	const nowMs = Date.now();
 	const next =
 		schedule.find((round) => {
 			const raceSession = round.sessions.find((s) => s.kind.toLowerCase() === "race");
 			const lastSession = round.sessions[round.sessions.length - 1];
-			const endTime = raceSession
-				? utc(raceSession.end)
+			const endMs = raceSession
+				? Date.parse(raceSession.end)
 				: lastSession
-				? utc(lastSession.end)
-				: utc(round.end).endOf("day");
-			return endTime > utc();
+				? Date.parse(lastSession.end)
+				: Date.parse(round.end);
+			return endMs > nowMs;
 		}) || schedule.filter((round) => !round.over)[0];
 
 	if (!next) {
@@ -65,8 +65,8 @@ export default function NextRound() {
 
 	if (isTesting) {
 		const nextTestDay =
-			next.sessions.find((s) => utc(s.end) > utc()) || next.sessions[0];
-		const isTestingOver = !nextTestDay || utc(next.end) < utc();
+			next.sessions.find((s) => Date.parse(s.end) > nowMs) || next.sessions[0];
+		const isTestingOver = !nextTestDay || Date.parse(next.end) < nowMs;
 
 		return (
 			<div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -92,8 +92,8 @@ export default function NextRound() {
 	}
 
 	const nextSession =
-		next.sessions.find((s) => utc(s.end) > utc() && s.kind.toLowerCase() !== "race") ||
-		next.sessions.find((s) => utc(s.start) > utc() && s.kind.toLowerCase() !== "race");
+		next.sessions.find((s) => Date.parse(s.end) > nowMs && s.kind.toLowerCase() !== "race") ||
+		next.sessions.find((s) => Date.parse(s.start) > nowMs && s.kind.toLowerCase() !== "race");
 
 	const finalRaceSession =
 		next.sessions.find((s) => s.kind.toLowerCase() === "race") || {
@@ -102,7 +102,7 @@ export default function NextRound() {
 			kind: "Race",
 		};
 
-	const isRaceOver = utc(finalRaceSession.end) < utc();
+	const isRaceOver = Date.parse(finalRaceSession.end) < nowMs;
 
 	return (
 		<div className="grid grid-cols-1 gap-6 sm:grid-cols-2">

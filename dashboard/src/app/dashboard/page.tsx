@@ -14,7 +14,11 @@ import Footer from "@/components/Footer";
 import dynamic from "next/dynamic";
 import { ParcFerme } from "@/components/dashboard/ParcFerme";
 import { useDataStore } from "@/stores/useDataStore";
+import { useReplayStore } from "@/stores/useReplayStore";
 import { TvSyncControl } from "@/components/dashboard/TvSyncControl";
+import { ReplayPlayerBar } from "@/components/dashboard/ReplayPlayerBar";
+import { ReplayLauncherModal } from "@/components/dashboard/ReplayLauncherModal";
+import { TestingDashboardBanner } from "@/components/dashboard/TestingDashboardBanner";
 import { RaceControlAlertBanner } from "@/components/dashboard/RaceControlAlertBanner";
 import { TeamRadioAlertPopup } from "@/components/dashboard/TeamRadioAlertPopup";
 import { CircuitBackdrop } from "@/components/dashboard/CircuitBackdrop";
@@ -35,7 +39,7 @@ const DriverProfileModal = dynamic(
 	() => import("@/components/driver/DriverProfileModal"),
 	{ ssr: false }
 );
-import { Swords, Radio, Flag, AlertTriangle } from "lucide-react";
+import { Swords, Radio, Flag, AlertTriangle, Film } from "lucide-react";
 import { translateSessionName, translateCountry, translateGpName, getCountryCodeForGp } from "@/lib/f1Translations";
 import { triggerHaptic } from "@/lib/haptics";
 import {
@@ -69,6 +73,10 @@ export default function Page() {
 		nextSessionStart: null,
 	});
 	const [countdownText, setCountdownText] = useState<string>("");
+
+	// 🎞️ Modo Replay DVR
+	const isReplayActive = useReplayStore((state) => state.active);
+	const [isReplayModalOpen, setIsReplayModalOpen] = useState(false);
 
 	// ⚔️ Modal Cara a Cara
 	const isH2HOpen = useHeadToHeadStore((state) => state.isOpen);
@@ -300,13 +308,18 @@ export default function Page() {
 		simulator.getActive() ||
 		(typeof window !== "undefined" && sessionStorage.getItem("f1_pitwall_sim") === "active");
 
-	// Vista activa: en local respeta el switch exclusivo de dev, en modo simulación se activa, en producción es 100% automático
-	const showTelemetry = isLocalDev && devMode !== "auto"
+	// Vista activa: en local respeta el switch exclusivo de dev, en modo simulación o Replay se activa, en producción es 100% automático
+	const showTelemetry = isReplayActive
+		? true
+		: isLocalDev && devMode !== "auto"
 		? devMode === "telemetry"
 		: (isSimActive || isLiveAuto);
 
 	return (
 		<div className="flex w-full max-w-full overflow-x-hidden flex-col gap-4 px-4 py-4 text-zinc-100 relative">
+			{/* 🎞️ Barra DVR de Modo Replay cuando hay una sesión histórica reproduciéndose */}
+			<ReplayPlayerBar />
+
 			{showTelemetry && (
 				<>
 					{/* 🏎️ Barra de estado HUD en Vivo o Resultados Finales */}
@@ -348,8 +361,18 @@ export default function Page() {
 								</span>
 							</div>
 
-							{/* Controles de la derecha: Cara a Cara y TV Sync */}
+							{/* Controles de la derecha: Replay DVR, Cara a Cara y TV Sync */}
 							<div className="flex flex-wrap items-center gap-2">
+								<button
+									type="button"
+									onClick={() => setIsReplayModalOpen(true)}
+									className="flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-950/40 px-2.5 py-1.5 text-xs font-semibold text-violet-200 hover:border-violet-400 hover:bg-violet-900/50 hover:text-white transition-all cursor-pointer"
+									title={language === "en" ? "Open Replay Mode (DVR)" : "Abrir Modo Replay (DVR)"}
+								>
+									<Film className="h-3.5 w-3.5 text-violet-400" />
+									<span>Replay</span>
+								</button>
+
 								<button
 									type="button"
 									onClick={() => openH2H()}
@@ -416,6 +439,35 @@ export default function Page() {
 								: "opacity-100 scale-100"
 						}`}
 					>
+						{/* Acceso rápido a Modo Replay DVR entre carreras */}
+						<div className="relative w-full z-20 pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-500/35 bg-gradient-to-r from-violet-950/50 via-zinc-950/90 to-zinc-950/90 px-4 py-3 shadow-xl backdrop-blur-md">
+							<div className="flex items-center gap-3">
+								<div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-300 shrink-0">
+									<Film className="h-4 w-4" />
+								</div>
+								<div>
+									<p className="text-xs font-mono font-black uppercase tracking-wider text-white">
+										{language === "en" ? "Telemetry Replay Mode (DVR)" : language === "pt" ? "Modo Replay Telemetria (DVR)" : "Modo Replay Telemetría (DVR)"}
+									</p>
+									<p className="text-[11px] text-zinc-400">
+										{language === "en"
+											? "Watch completed races like Abu Dhabi 2026 live on the track map with 1x–10x speed."
+											: language === "pt"
+											? "Assista corridas concluídas como Abu Dhabi 2026 no mapa em 1x–10x."
+											: "Reviví carreras completas como Abu Dabi 2026 en el mapa y tabla en vivo (1x a 10x)."}
+									</p>
+								</div>
+							</div>
+							<button
+								type="button"
+								onClick={() => setIsReplayModalOpen(true)}
+								className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/50 bg-violet-600/30 hover:bg-violet-600/50 px-3.5 py-2 text-xs font-mono font-black uppercase tracking-wider text-white transition-all cursor-pointer"
+							>
+								<Film className="h-3.5 w-3.5" />
+								<span>{language === "en" ? "Launch Replay" : language === "pt" ? "Abrir Replay" : "Abrir Replay"}</span>
+							</button>
+						</div>
+
 						{/* Historial y resultados oficiales (100% interactivo y reactivo sin bloqueos) */}
 						<div className="relative w-full z-20 pointer-events-auto">
 							<ParcFerme
@@ -441,6 +493,9 @@ export default function Page() {
 				</div>
 			) : (
 				<>
+					{/* 🧪 Banner especial para Tests de Pretemporada (más vueltas, mejor tiempo y compuesto) */}
+					<TestingDashboardBanner />
+
 					{/* HUD de comando en vivo */}
 					<div className="flex w-full flex-col gap-2 2xl:flex-row">
 						<div className="overflow-x-auto">
@@ -515,6 +570,9 @@ export default function Page() {
 					</div>
 				</>
 			)}
+
+			{/* 🎞️ Modal Selector de Sesiones para Modo Replay */}
+			<ReplayLauncherModal isOpen={isReplayModalOpen} onClose={() => setIsReplayModalOpen(false)} />
 
 			{/* ⚔️ Modal Comparador Cara a Cara */}
 			<HeadToHeadModal isOpen={isH2HOpen} onClose={closeH2H} initialDriver1={h2hDriver1 || undefined} initialDriver2={h2hDriver2 || undefined} />

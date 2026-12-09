@@ -4,8 +4,8 @@ import { useEffect, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { X, Trophy, Swords, Calendar, Gauge, Activity, Zap } from "lucide-react";
-import { utc } from "moment";
 import clsx from "clsx";
+import { formatShortUtcDate } from "@/lib/dateFormatter";
 
 import { useDataStore } from "@/stores/useDataStore";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -14,14 +14,10 @@ import { useHeadToHeadStore } from "@/stores/useHeadToHeadStore";
 import { translateGpName } from "@/lib/f1Translations";
 import { ACTIVE_SEASON, getActiveCalendarSync } from "@/lib/seasonCalendar";
 import { DRIVER_CODE_TO_NUM_2027, ROSTER_2027 } from "@/data/seasonRoster";
+import { StintTimeline } from "@/components/driver/StintTimeline";
 
 function formatUpcomingRaceDate(_round: string | number, rawDate: string): string {
-	try {
-		const m = utc(rawDate);
-		return m.isValid() ? m.format("DD · MMM").toUpperCase() : rawDate;
-	} catch {
-		return rawDate;
-	}
+	return formatShortUtcDate(rawDate);
 }
 
 const DRIVER_STANDINGS_2026: Record<string, { pos: string; points: string; countryCode: string; team: string; name: string }> = Object.fromEntries(
@@ -677,6 +673,8 @@ export default function DriverProfileModal() {
 										{appTiming.Stints.length} {appTiming.Stints.length === 1 ? "STINT" : "STINTS"}
 									</span>
 								</div>
+
+								<StintTimeline stints={appTiming.Stints} language={language} />
 
 								{sessionTotalLaps && (
 									<div className="flex items-center justify-between pt-1.5 border-t border-zinc-800/60 text-[11px]">

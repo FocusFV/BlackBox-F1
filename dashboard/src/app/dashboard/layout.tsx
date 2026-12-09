@@ -4,6 +4,7 @@ import { useState, useEffect, type ReactNode } from 'react';
 
 import { useDataEngine } from '@/hooks/useDataEngine';
 import { useWakeLock } from '@/hooks/useWakeLock';
+import { usePitWallNotifications } from '@/hooks/usePitWallNotifications';
 import { useStores } from '@/hooks/useStores';
 import { useSocket } from '@/hooks/useSocket';
 
@@ -50,6 +51,7 @@ export default function DashboardLayout({ children }: Props) {
 	const syncing = isBufferSyncing && !isDismissed;
 
 	useWakeLock();
+	usePitWallNotifications();
 
 	const ended = useDataStore(({ state }) => state?.SessionStatus?.Status === 'Ends');
 

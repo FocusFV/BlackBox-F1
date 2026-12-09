@@ -2,6 +2,7 @@
 
 import { useTranslation } from "@/hooks/useTranslation";
 import { getCarTheme } from "./F1CarTopDown";
+import { DRIVER_COLORS_2027 } from "@/data/seasonRoster";
 
 /* eslint-disable react-hooks/refs */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import type { Map as MapType, TrackPosition } from "@/types/map.type";
 
 import { fetchMap } from "@/lib/fetchMap";
 import { getCalendarGpContextSync } from "@/lib/sessionSchedule";
-import { getCircuitDetails } from "@/lib/circuitBackdrops";
+import { getCircuitDetails, getCircuitPitLossSec } from "@/lib/circuitBackdrops";
 
 import { useDataStore } from "@/stores/useDataStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
@@ -30,45 +31,13 @@ import {
 	findMinDistance,
 } from "@/lib/map";
 
-// 🏎️ DICCIONARIO FocusFV OFICIAL 2026
-const TEAM_COLORS_2026: Record<string, { bg: string; text: string }> = {
-	VER: { bg: "#00b3ff", text: "#ffffff" },
-	HAD: { bg: "#00b3ff", text: "#ffffff" },
-	RUS: { bg: "#00ffdf", text: "#ffffff" },
-	ANT: { bg: "#00ffdf", text: "#ffffff" },
-	VES: { bg: "#00ffdf", text: "#ffffff" },
-	LEC: { bg: "#e10600", text: "#ffffff" },
-	HAM: { bg: "#e10600", text: "#ffffff" },
-	ZHO: { bg: "#e10600", text: "#ffffff" },
-	GIO: { bg: "#e10600", text: "#ffffff" },
-	NOR: { bg: "#ff8700", text: "#ffffff" },
-	PIA: { bg: "#ff8700", text: "#ffffff" },
-	OWA: { bg: "#ff8700", text: "#ffffff" },
-	FOR: { bg: "#ff8700", text: "#ffffff" },
-	ALO: { bg: "#00ffb7", text: "#ffffff" },
-	STR: { bg: "#00ffb7", text: "#ffffff" },
-	CRA: { bg: "#00ffb7", text: "#ffffff" },
-	VAN: { bg: "#00ffb7", text: "#ffffff" },
-	GAS: { bg: "#ff00ff", text: "#ffffff" },
-	COL: { bg: "#ff00ff", text: "#ffffff" },
-	ARO: { bg: "#ff00ff", text: "#ffffff" },
-	MAI: { bg: "#ff00ff", text: "#ffffff" },
-	MAG: { bg: "#f3f4f6", text: "#ffffff" },
-	DOO: { bg: "#f3f4f6", text: "#ffffff" },
-	HIR: { bg: "#f3f4f6", text: "#ffffff" },
-	BEA: { bg: "#f3f4f6", text: "#ffffff" },
-	CAM: { bg: "#f3f4f6", text: "#ffffff" },
-	LAW: { bg: "#4b77ff", text: "#ffffff" },
-	LIN: { bg: "#4b77ff", text: "#ffffff" },
-	SAI: { bg: "#0040ff", text: "#ffffff" },
-	ALB: { bg: "#0040ff", text: "#ffffff" },
-	BRO: { bg: "#0040ff", text: "#ffffff" },
-	HUL: { bg: "#bdff00", text: "#ffffff" },
-	BOR: { bg: "#bdff00", text: "#ffffff" },
-	PER: { bg: "#94A3B8", text: "#000000" },
-	BOT: { bg: "#94A3B8", text: "#000000" },
-	HER: { bg: "#ffcc00", text: "#ffffff" },
-};
+// 🏎️ DICCIONARIO FocusFV OFICIAL 2027 (derivado de seasonRoster.ts)
+const TEAM_COLORS_2027: Record<string, { bg: string; text: string }> = Object.fromEntries(
+	Object.entries(DRIVER_COLORS_2027).map(([tla, hex]) => [
+		tla,
+		{ bg: hex, text: hex === "#94A3B8" || hex === "#C0C0C0" ? "#000000" : "#ffffff" },
+	])
+);
 
 const SPACE = 1000;
 const ROTATION_FIX = 90;
@@ -332,6 +301,56 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 
 	const yellowSectors = useMemo(() => findYellowSectors(raceControlMessages), [raceControlMessages]);
 
+	// 🏎️ Ghost Pit Rejoin Predictor: calcula dónde reingresaría el piloto favorito (o el líder) si entrara a boxes ahora
+	const pitRejoinPrediction = useMemo(() => {
+		if (!isRaceOrSprint || isEnded || !drivers || !timingDrivers?.Lines) return null;
+		const pitLoss = getCircuitPitLossSec(circuitKey);
+
+		const parseGapSec = (raw: unknown): number | null => {
+			if (raw === undefined || raw === null) return null;
+			const s = String(raw).trim();
+			if (!s) return 0;
+			if (/L/i.test(s)) return null;
+			const val = parseFloat(s.replace("+", ""));
+			return Number.isFinite(val) ? val : null;
+		};
+
+		const grid = Object.entries(timingDrivers.Lines)
+			.map(([num, line]: [string, any]) => {
+				const drv = drivers[num];
+				if (!drv || line?.Retired || line?.Stopped) return null;
+				const pos = parseInt(line?.Position, 10) || 99;
+				const gap = pos === 1 ? 0 : parseGapSec(line?.GapToLeader);
+				return { num, tla: drv.Tla, pos, gap, inPit: Boolean(line?.InPit) };
+			})
+			.filter((x): x is NonNullable<typeof x> => Boolean(x))
+			.sort((a, b) => a.pos - b.pos);
+
+		if (grid.length < 2) return null;
+
+		const target =
+			grid.find((g) => !g.inPit && g.gap !== null && isFavoriteDriver(g.num, favoriteDrivers)) ||
+			grid.find((g) => !g.inPit && g.gap !== null);
+
+		if (!target || target.gap === null) return null;
+
+		const projectedGap = target.gap + pitLoss;
+		const others = grid.filter((g) => g.num !== target.num && g.gap !== null);
+		const aheadAfterPit = others.filter((g) => (g.gap as number) < projectedGap);
+		const projectedPos = aheadAfterPit.length + 1;
+		const carAhead = aheadAfterPit[aheadAfterPit.length - 1] || null;
+		const deltaBehindAhead = carAhead && carAhead.gap !== null ? projectedGap - carAhead.gap : null;
+
+		return {
+			tla: target.tla,
+			currentPos: target.pos,
+			projectedPos,
+			pitLoss,
+			behindTla: carAhead?.tla || null,
+			deltaSec: deltaBehindAhead !== null ? deltaBehindAhead.toFixed(1) : null,
+		};
+	}, [isRaceOrSprint, isEnded, drivers, timingDrivers, circuitKey, favoriteDrivers]);
+
 	const renderedSectors = useMemo(() => {
 		const status = isRedFlag ? getTrackStatusMessage(5, language) : getTrackStatusMessage(trackStatus?.Status ? parseInt(trackStatus.Status) : undefined, language);
 		return sectors.map((sector) => {
@@ -557,7 +576,10 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 
 						prevCarsRef.current[driver.RacingNumber] = { x: carX, y: carY, angle: carAngle };
 
-						const colorConfig = TEAM_COLORS_2026[driver.Tla] || { bg: "#ffffff", text: "#ffffff" };
+						const colorConfig = TEAM_COLORS_2027[driver.Tla] || {
+							bg: driver.TeamColour ? `#${driver.TeamColour.replace("#", "")}` : "#ffffff",
+							text: "#ffffff",
+						};
 						const isFav = isFavoriteDriver(driver, favoriteDrivers);
 
 						return (
@@ -677,6 +699,26 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 					<span className="text-[10px] font-mono font-bold text-zinc-300 tracking-wide uppercase">{hasLivePositions ? t("map.official_gps_live", "GPS SATELITAL EN VIVO") : t("map.official_track_live", "TELEMETRÍA EN PISTA EN VIVO")}</span>
 					<span className="text-[8px] font-mono text-zinc-500">{hasLivePositions ? t("map.gps_active", "Coordenadas satelitales de alta precisión") : t("map.sectors_synced", "Monoplazas sincronizados con mini-sectores oficiales FIA")}</span>
 				</div>
+			</div>
+		)}
+
+		{/* ⏱️ GHOST PIT REJOIN PREDICTOR: Proyección instantánea de reingreso tras parada en boxes */}
+		{pitRejoinPrediction && (
+			<div className="absolute bottom-4 right-4 pointer-events-none z-10 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-950/90 border border-amber-500/35 backdrop-blur-md shadow-lg select-none font-mono">
+				<span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+					PIT -{pitRejoinPrediction.pitLoss.toFixed(1)}s
+				</span>
+				<span className="text-[10px] font-bold text-zinc-200">
+					{pitRejoinPrediction.tla} (P{pitRejoinPrediction.currentPos}) →{" "}
+					<span className="text-amber-400 font-black">P{pitRejoinPrediction.projectedPos}</span>
+					{pitRejoinPrediction.behindTla ? (
+						<span className="text-zinc-400">
+							{" "}
+							{language === "en" ? "behind" : "detrás de"} {pitRejoinPrediction.behindTla}
+							{pitRejoinPrediction.deltaSec ? ` (+${pitRejoinPrediction.deltaSec}s)` : ""}
+						</span>
+					) : null}
+				</span>
 			</div>
 		)}
 	</div>

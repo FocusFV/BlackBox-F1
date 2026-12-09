@@ -1,5 +1,3 @@
-import { utc } from "moment";
-
 type PosObject = { Position?: string };
 export const sortPos = (a: PosObject, b: PosObject) => {
 	const posA = a?.Position ? parseInt(a.Position, 10) : NaN;
@@ -26,5 +24,7 @@ export const sortQuali = (a: PosObjectQuali, b: PosObjectQuali) => {
 
 type UtcObject = { Utc: string };
 export const sortUtc = (a: UtcObject, b: UtcObject) => {
-	return utc(b.Utc).diff(utc(a.Utc));
+	const msA = Date.parse(a.Utc?.endsWith("Z") ? a.Utc : `${a.Utc}Z`) || 0;
+	const msB = Date.parse(b.Utc?.endsWith("Z") ? b.Utc : `${b.Utc}Z`) || 0;
+	return msB - msA;
 };

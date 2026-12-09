@@ -114,10 +114,10 @@ export function HeadToHeadModal({
 
 	// Duelos rápidos populares de la Temporada 2026
 	const QUICK_DUELS = [
-		{ label: "Colapinto vs Albon", d1: "43", d2: "23" },
-		{ label: "Verstappen vs Norris", d1: "3", d2: "1" },
+		{ label: "Colapinto vs Gasly", d1: "43", d2: "10" },
+		{ label: "Antonelli vs Verstappen", d1: "12", d2: "3" },
 		{ label: "Leclerc vs Hamilton", d1: "16", d2: "44" },
-		{ label: "Piastri vs Russell", d1: "81", d2: "63" },
+		{ label: "Norris vs Piastri", d1: "4", d2: "81" },
 	];
 
 	// Parsear tiempo en segundos para comparar
@@ -424,6 +424,65 @@ export function HeadToHeadModal({
 								{p2.compound} ({p2.stintLaps} {t("modals.laps_abbr", "vtas")})
 							</span>
 						</div>
+
+						{/* 📊 Gráfico Comparativo Visual de Deltas por Sector (S1 / S2 / S3) y Velocidad Punta */}
+						{(p1.s1 || p1.s2 || p1.s3 || p1.speedTrap || p2.s1 || p2.s2 || p2.s3 || p2.speedTrap) && (
+							<div className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-3 space-y-2.5 font-mono">
+								<div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-zinc-400">
+									<span style={{ color: p1.color }}>{p1.drv?.Tla || driver1Num}</span>
+									<span>DELTA COMPARATIVO VISUAL</span>
+									<span style={{ color: p2.color }}>{p2.drv?.Tla || driver2Num}</span>
+								</div>
+								{[
+									{ label: "S1", v1: p1.s1, v2: p2.s1, lowerIsBetter: true, unit: "s", maxDiff: 1.2 },
+									{ label: "S2", v1: p1.s2, v2: p2.s2, lowerIsBetter: true, unit: "s", maxDiff: 1.2 },
+									{ label: "S3", v1: p1.s3, v2: p2.s3, lowerIsBetter: true, unit: "s", maxDiff: 1.2 },
+									{
+										label: "VEL",
+										v1: p1.speedTrap ? Number(p1.speedTrap) : null,
+										v2: p2.speedTrap ? Number(p2.speedTrap) : null,
+										lowerIsBetter: false,
+										unit: " km/h",
+										maxDiff: 20,
+									},
+								].map((metric) => {
+									if (metric.v1 === null || metric.v2 === null) return null;
+									const diff = metric.lowerIsBetter ? metric.v2 - metric.v1 : metric.v1 - metric.v2;
+									const p1Better = diff > 0;
+									const absDiff = Math.abs(diff);
+									const pct = Math.min(100, (absDiff / metric.maxDiff) * 100);
+									const labelText =
+										metric.unit === "s"
+											? `${p1Better ? "-" : "+"}${absDiff.toFixed(3)}s`
+											: `${p1Better ? "+" : "-"}${Math.round(absDiff)} km/h`;
+
+									return (
+										<div key={metric.label} className="grid grid-cols-[2.2rem_1fr_4.5rem_1fr] items-center gap-2 text-[10px]">
+											<span className="font-bold text-zinc-400">{metric.label}</span>
+											<div className="flex justify-end h-2 bg-zinc-950 rounded-l overflow-hidden">
+												{p1Better && (
+													<div
+														className="h-full rounded-l transition-all duration-300"
+														style={{ width: `${pct}%`, backgroundColor: p1.color }}
+													/>
+												)}
+											</div>
+											<span className={`text-center font-bold tabular-nums ${p1Better ? "text-emerald-400" : "text-amber-400"}`}>
+												{labelText}
+											</span>
+											<div className="flex justify-start h-2 bg-zinc-950 rounded-r overflow-hidden">
+												{!p1Better && absDiff > 0 && (
+													<div
+														className="h-full rounded-r transition-all duration-300"
+														style={{ width: `${pct}%`, backgroundColor: p2.color }}
+													/>
+												)}
+											</div>
+										</div>
+									);
+								})}
+							</div>
+						)}
 
 						{/* Telemetría en Vivo (Velocidad instantánea / Marcha si hay carData) */}
 						{(p1.car || p2.car) && (
