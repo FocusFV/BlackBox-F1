@@ -23,6 +23,12 @@ function formatUpcomingRaceDate(_round: string | number, rawDate: string): strin
 
 const DRIVER_STANDINGS_2026 = STANDINGS_2026_DRIVER_MAP;
 
+const CALENDAR_2026_BY_ROUND = new Map(
+	getCalendarForSeasonSync(2026)
+		.filter((c) => !c.isPreSeasonTesting)
+		.map((c) => [String(c.round), c])
+);
+
 const DRIVER_CODE_TO_RACING_NUM: Record<string, string> = DRIVER_CODE_TO_NUM_2027;
 
 // 🗺️ Mapeo estricto del código TLA hacia el ID oficial de la API de Ergast/Jolpica
@@ -285,11 +291,6 @@ export default function DriverProfileModal() {
 		: fallbackStats.sprintPoints;
 
 	const totalRaces = seasonResults.length > 0 ? seasonResults.length : 23;
-
-	const calendar2026ByRound = useMemo(() => {
-		const cal = getCalendarForSeasonSync(2026).filter((c) => !c.isPreSeasonTesting);
-		return new Map(cal.map((c) => [String(c.round), c]));
-	}, []);
 
 	// Carreras restantes por disputar de la temporada mostrada
 	const maxCompletedRound = seasonResults.length > 0
@@ -789,7 +790,7 @@ export default function DriverProfileModal() {
 										const pts = res?.points ? `+${res.points} PTS` : "0 PTS";
 										const isP1 = pos === "1";
 										const isPodium = pos === "2" || pos === "3";
-										const cal2026 = resultsSeason === 2026 ? calendar2026ByRound.get(String(race.round)) : undefined;
+										const cal2026 = resultsSeason === 2026 ? CALENDAR_2026_BY_ROUND.get(String(race.round)) : undefined;
 										const resolvedRaceName = cal2026?.raceName || race.raceName;
 										const resolvedCircuitId = cal2026?.Circuit?.circuitId || race.Circuit?.circuitId;
 										const resolvedCircuitName = cal2026?.Circuit?.circuitName || race.Circuit?.circuitName || "";
