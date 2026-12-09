@@ -87,7 +87,6 @@ export async function GET(request: Request) {
 				return Number.isFinite(endMs) && endMs < now && isInteresting && !s.is_cancelled;
 			})
 			.sort((a: any, b: any) => Date.parse(b.date_start) - Date.parse(a.date_start))
-			.slice(0, 40)
 			.map((s: any) => ({
 				session_key: s.session_key,
 				meeting_key: s.meeting_key,

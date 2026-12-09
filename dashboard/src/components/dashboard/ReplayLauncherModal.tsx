@@ -36,6 +36,7 @@ interface Props {
 export function ReplayLauncherModal({ isOpen, onClose }: Props) {
 	const { language } = useTranslation();
 	const [activeTab, setActiveTab] = useState<"catalog" | "cassette">("catalog");
+	const [sessionFilter, setSessionFilter] = useState<"all" | "Race" | "Sprint" | "Qualifying">("Race");
 	const [year, setYear] = useState<number>(2026);
 	const [sessions, setSessions] = useState<ReplaySessionItem[]>([]);
 	const [r2Cassettes, setR2Cassettes] = useState<R2CassetteItem[]>([]);
@@ -66,13 +67,33 @@ export function ReplayLauncherModal({ isOpen, onClose }: Props) {
 
 	if (!isOpen) return null;
 
+	const resolveGpHint = (s: ReplaySessionItem): string => {
+		const loc = (s.location || "").toLowerCase();
+		const cir = (s.circuit_short_name || "").toLowerCase();
+		if (loc.includes("kuala lumpur") || cir.includes("sepang") || cir.includes("kuala lumpur")) return "malaysia";
+		if (loc.includes("miami") || cir.includes("miami")) return "miami";
+		if (loc.includes("las vegas") || cir.includes("las vegas")) return "las vegas";
+		if (loc.includes("madrid") || cir.includes("madring")) return "madrid";
+		if (loc.includes("barcelona") || cir.includes("catalunya")) return "barcelona";
+		return s.country_name || s.location;
+	};
+
 	const handleSelect = (s: ReplaySessionItem) => {
-		const gpLabel = translateGpName(s.country_name || s.location, language);
+		const gpLabel = translateGpName(resolveGpHint(s), language);
 		const sessLabel = translateSessionName(s.session_name, language);
 		const label = `${gpLabel} ${s.year} · ${sessLabel}`;
 		onClose();
 		replayEngine.loadAndStart(s.session_key, label);
 	};
+
+	const filteredSessions = sessions.filter((s) => {
+		if (sessionFilter === "all") return true;
+		const sn = (s.session_name || "").toLowerCase();
+		if (sessionFilter === "Race") return sn === "race";
+		if (sessionFilter === "Sprint") return sn.includes("sprint");
+		if (sessionFilter === "Qualifying") return sn === "qualifying";
+		return true;
+	});
 
 	const handleCassetteFile = (file?: File | null) => {
 		if (!file) return;
@@ -148,7 +169,28 @@ export function ReplayLauncherModal({ isOpen, onClose }: Props) {
 					</div>
 
 					{activeTab === "catalog" && (
-						<div className="flex items-center gap-1.5">
+						<div className="flex items-center gap-1.5 flex-wrap">
+							<div className="flex items-center gap-1 mr-1">
+								{[
+									{ id: "Race", label: language === "en" ? "Races" : "Carreras" },
+									{ id: "Qualifying", label: "Qualy" },
+									{ id: "Sprint", label: "Sprint" },
+									{ id: "all", label: language === "en" ? "All" : "Todas" },
+								].map((f) => (
+									<button
+										key={f.id}
+										type="button"
+										onClick={() => setSessionFilter(f.id as any)}
+										className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase cursor-pointer transition-colors ${
+											sessionFilter === f.id
+												? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+												: "text-zinc-500 hover:text-zinc-200"
+										}`}
+									>
+										{f.label}
+									</button>
+								))}
+							</div>
 							<Calendar className="w-3.5 h-3.5 text-amber-400 mr-0.5" />
 							{[2027, 2026, 2025].map((y) => (
 								<button
@@ -275,15 +317,16 @@ export function ReplayLauncherModal({ isOpen, onClose }: Props) {
 									{language === "en" ? "Fetching OpenF1 sessions..." : "Consultando sesiones oficiales en OpenF1..."}
 								</span>
 							</div>
-						) : sessions.length === 0 ? (
+						) : filteredSessions.length === 0 ? (
 							<div className="flex flex-col items-center justify-center py-12 text-zinc-500 text-xs text-center">
 								{language === "en"
 									? `No completed sessions available yet for ${year}. Select 2026 or insert a cassette.`
 									: `Todavía no hay sesiones finalizadas para ${year}. Seleccioná 2026 o cargá un cassette propio.`}
 							</div>
 						) : (
-							sessions.map((s) => {
-								const code = getCountryCodeForGp(s.country_name, s.country_name) || "";
+							filteredSessions.map((s) => {
+								const hint = resolveGpHint(s);
+								const code = getCountryCodeForGp(hint, hint) || "";
 								const dateStr = s.date_start ? s.date_start.slice(0, 10) : "";
 								return (
 									<button
@@ -296,7 +339,7 @@ export function ReplayLauncherModal({ isOpen, onClose }: Props) {
 											<Flag countryCode={code} className="h-5 w-8 rounded object-cover shrink-0 ring-1 ring-zinc-700" />
 											<div className="min-w-0">
 												<p className="text-xs font-black uppercase text-white truncate group-hover:text-violet-200">
-													{translateGpName(s.country_name || s.location, language)} ·{" "}
+													{translateGpName(hint, language)} ·{" "}
 													<span className="text-amber-400">{translateSessionName(s.session_name, language)}</span>
 												</p>
 												<p className="text-[10px] text-zinc-400 truncate">
