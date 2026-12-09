@@ -36,7 +36,7 @@ interface Props {
 export function ReplayLauncherModal({ isOpen, onClose }: Props) {
 	const { language } = useTranslation();
 	const [activeTab, setActiveTab] = useState<"catalog" | "cassette">("catalog");
-	const [sessionFilter, setSessionFilter] = useState<"all" | "Race" | "Sprint" | "Qualifying">("Race");
+	const [sessionFilter, setSessionFilter] = useState<"all" | "Race" | "Sprint" | "Qualifying" | "Practice">("Race");
 	const [year, setYear] = useState<number>(2026);
 	const [sessions, setSessions] = useState<ReplaySessionItem[]>([]);
 	const [r2Cassettes, setR2Cassettes] = useState<R2CassetteItem[]>([]);
@@ -92,6 +92,7 @@ export function ReplayLauncherModal({ isOpen, onClose }: Props) {
 		if (sessionFilter === "Race") return sn === "race";
 		if (sessionFilter === "Sprint") return sn.includes("sprint");
 		if (sessionFilter === "Qualifying") return sn === "qualifying";
+		if (sessionFilter === "Practice") return sn.includes("practice") || sn.includes("day ");
 		return true;
 	});
 
@@ -175,6 +176,7 @@ export function ReplayLauncherModal({ isOpen, onClose }: Props) {
 									{ id: "Race", label: language === "en" ? "Races" : "Carreras" },
 									{ id: "Qualifying", label: "Qualy" },
 									{ id: "Sprint", label: "Sprint" },
+									{ id: "Practice", label: language === "en" ? "FP / Tests" : "FP / Tests" },
 									{ id: "all", label: language === "en" ? "All" : "Todas" },
 								].map((f) => (
 									<button

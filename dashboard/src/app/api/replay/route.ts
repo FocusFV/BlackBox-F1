@@ -88,13 +88,7 @@ export async function GET(request: Request) {
 		const completed = sessions
 			.filter((s: any) => {
 				const endMs = Date.parse(s.date_end || s.date_start || "");
-				const sName = String(s.session_name || "").toLowerCase();
-				const isInteresting =
-					sName === "race" ||
-					sName === "sprint" ||
-					sName === "qualifying" ||
-					sName.includes("day ");
-				return Number.isFinite(endMs) && endMs < now && isInteresting && !s.is_cancelled;
+				return Number.isFinite(endMs) && endMs < now && !s.is_cancelled;
 			})
 			.sort((a: any, b: any) => Date.parse(b.date_start) - Date.parse(a.date_start))
 			.map((s: any) => ({
