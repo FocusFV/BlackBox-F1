@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Pause, X, FastForward, RotateCcw, Film, Loader2 } from "lucide-react";
+import { Play, Pause, X, FastForward, RotateCcw, Film, Loader2, Download } from "lucide-react";
 import { useReplayStore, type ReplaySpeed } from "@/stores/useReplayStore";
 import { replayEngine } from "@/lib/replayEngine";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -123,6 +123,17 @@ export function ReplayPlayerBar() {
 							)}
 						</>
 					)}
+
+					<button
+						type="button"
+						onClick={() => replayEngine.exportCassette()}
+						disabled={loading || Boolean(error) || !replayEngine.canExportCassette()}
+						className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-950/40 hover:bg-emerald-900/50 px-2 py-1 text-[10px] font-black uppercase text-emerald-300 cursor-pointer disabled:opacity-40"
+						title={language === "en" ? "Download cassette (.gz) for Drive / offline replay" : "Guardar cassette (.gz) para tu Drive o replay offline"}
+					>
+						<Download className="w-3.5 h-3.5" />
+						<span className="hidden md:inline">{language === "en" ? "Save" : "Guardar"}</span>
+					</button>
 
 					<button
 						type="button"

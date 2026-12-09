@@ -1,18 +1,21 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
+use std::process::Stdio;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
+use tokio::io::AsyncWriteExt;
+use tokio::process::Command;
 use tokio::sync::mpsc;
 use tracing::{info, warn};
 
 /// Grabador ligero en segundo plano para sesiones en vivo de F1 SignalR Core.
 /// Variables de entorno soportadas en Railway:
-/// - `ENABLE_RECORDING=true`           -> activa la grabación local en `.jsonl`
+/// - `ENABLE_RECORDING=true`           -> activa la grabación local en `.jsonl` (y `.jsonl.gz` al cerrar)
 /// - `RECORDINGS_DIR=./recordings`     -> carpeta de salida (por defecto `./recordings`)
-/// - `R2_UPLOAD_ENDPOINT=https://...`  -> (opcional) endpoint HTTP PUT (Cloudflare Worker / R2 presigned / S3)
-///                                        al que se sube automáticamente `<session_id>.jsonl` al finalizar la sesión
+/// - `R2_UPLOAD_ENDPOINT=https://...`  -> (opcional) endpoint HTTP PUT (Cloudflare R2 / Worker)
+///                                        al que se sube automáticamente `<session_id>.jsonl.gz` al finalizar
 /// - `R2_UPLOAD_TOKEN=...`             -> (opcional) Bearer token para autorizar el PUT al endpoint de archivo
 #[derive(Clone)]
 pub struct SessionRecorder {
@@ -55,42 +58,85 @@ fn is_session_ended_update(topic: &str, payload: &Value) -> bool {
     false
 }
 
-async fn upload_recording_if_configured(file_path: PathBuf, session_id: String) {
+async fn try_gzip_bytes(raw: &[u8]) -> Option<Vec<u8>> {
+    let mut child = Command::new("gzip")
+        .arg("-c")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        if stdin.write_all(raw).await.is_err() {
+            return None;
+        }
+        drop(stdin);
+    }
+
+    let output = child.wait_with_output().await.ok()?;
+    if output.status.success() && !output.stdout.is_empty() {
+        Some(output.stdout)
+    } else {
+        None
+    }
+}
+
+async fn finalize_and_upload_recording(file_path: PathBuf, session_id: String) {
+    let raw_bytes = match tokio::fs::read(&file_path).await {
+        Ok(b) if !b.is_empty() => b,
+        Ok(_) => return,
+        Err(e) => {
+            warn!(?e, path = %file_path.display(), "No se pudo leer grabación para archivar");
+            return;
+        }
+    };
+
+    // Comprimir a .jsonl.gz usando gzip del sistema (~85-90% menos peso, ~5-10 MB por GP)
+    let (upload_bytes, ext, content_type, content_encoding) = match try_gzip_bytes(&raw_bytes).await {
+        Some(gz) => {
+            let gz_path = file_path.with_extension("jsonl.gz");
+            let _ = tokio::fs::write(&gz_path, &gz).await;
+            info!(
+                raw_kb = raw_bytes.len() / 1024,
+                gz_kb = gz.len() / 1024,
+                path = %gz_path.display(),
+                "Cassette de sesión comprimido (.jsonl.gz)"
+            );
+            (gz, "jsonl.gz", "application/gzip", Some("gzip"))
+        }
+        None => (raw_bytes, "jsonl", "application/x-ndjson", None),
+    };
+
     let endpoint = match std::env::var("R2_UPLOAD_ENDPOINT") {
         Ok(v) if !v.trim().is_empty() => v.trim().trim_end_matches('/').to_string(),
         _ => return,
     };
     let token = std::env::var("R2_UPLOAD_TOKEN").unwrap_or_default();
 
-    let bytes = match tokio::fs::read(&file_path).await {
-        Ok(b) if !b.is_empty() => b,
-        Ok(_) => return,
-        Err(e) => {
-            warn!(?e, path = %file_path.display(), "No se pudo leer grabación para subir a R2");
-            return;
-        }
-    };
-
-    let url = format!("{}/{}.jsonl", endpoint, session_id);
+    let url = format!("{}/{}.{}", endpoint, session_id, ext);
     let client = reqwest::Client::new();
     let mut req = client
         .put(&url)
-        .header("Content-Type", "application/x-ndjson")
-        .body(bytes);
+        .header("Content-Type", content_type)
+        .body(upload_bytes);
 
+    if let Some(enc) = content_encoding {
+        req = req.header("Content-Encoding", enc);
+    }
     if !token.trim().is_empty() {
         req = req.header("Authorization", format!("Bearer {}", token.trim()));
     }
 
     match req.send().await {
         Ok(res) if res.status().is_success() => {
-            info!(url = %url, "Grabación de sesión archivada exitosamente en R2");
+            info!(url = %url, "Cassette de sesión archivado exitosamente en Cloudflare R2");
         }
         Ok(res) => {
-            warn!(status = %res.status(), url = %url, "Falló la subida de grabación a R2");
+            warn!(status = %res.status(), url = %url, "Falló la subida del cassette a Cloudflare R2");
         }
         Err(e) => {
-            warn!(?e, url = %url, "Error de red subiendo grabación a R2");
+            warn!(?e, url = %url, "Error de red subiendo cassette a Cloudflare R2");
         }
     }
 }
@@ -113,7 +159,7 @@ impl SessionRecorder {
         }
 
         let (tx, mut rx) = mpsc::channel::<RecordMsg>(512);
-        info!(dir = %base_dir.display(), "SessionRecorder activado para archivar sesiones en vivo (.jsonl)");
+        info!(dir = %base_dir.display(), "SessionRecorder activado para archivar cassettes en vivo (.jsonl -> .jsonl.gz)");
 
         tokio::spawn(async move {
             let mut active_file: Option<std::fs::File> = None;
@@ -133,10 +179,10 @@ impl SessionRecorder {
                                     active_path = Some(file_path.clone());
                                     active_file = Some(f);
                                     uploaded_current = false;
-                                    info!(path = %file_path.display(), "Grabando telemetría de sesión en archivo");
+                                    info!(path = %file_path.display(), "Grabando cassette de telemetría de sesión");
                                 }
                                 Err(e) => {
-                                    warn!(?e, "Error abriendo archivo de grabación");
+                                    warn!(?e, "Error abriendo archivo de cassette");
                                     continue;
                                 }
                             }
@@ -167,7 +213,7 @@ impl SessionRecorder {
                             if let Some(path) = active_path.clone() {
                                 uploaded_current = true;
                                 let sid = active_session_id.clone();
-                                tokio::spawn(upload_recording_if_configured(path, sid));
+                                tokio::spawn(finalize_and_upload_recording(path, sid));
                             }
                         }
                     }

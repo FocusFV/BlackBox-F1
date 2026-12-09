@@ -9,6 +9,7 @@ const server = z.object({
 	TRACKING_URL: z.string().includes("http").optional(),
 
 	DISABLE_IFRAME: z.string().optional(),
+	R2_PUBLIC_URL: z.string().optional(),
 });
 
 const client = z.object({
@@ -30,6 +31,7 @@ const processEnv = {
 	TRACKING_URL: process.env.TRACKING_URL,
 
 	DISABLE_IFRAME: process.env.DISABLE_IFRAME,
+	R2_PUBLIC_URL: process.env.R2_PUBLIC_URL,
 
 	NEXT_PUBLIC_LIVE_URL: process.env.NEXT_PUBLIC_LIVE_URL || "https://blackbox-f1-production.up.railway.app",
 	NEXT_PUBLIC_SIMULATION_TOKEN:

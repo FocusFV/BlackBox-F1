@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchOpenF1WithRetry } from "@/lib/openf1Meeting";
+import { env } from "@/env";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,51 @@ export async function GET(request: Request) {
 	const listMode = searchParams.get("list") === "1";
 	const rawYear = searchParams.get("year") || "2026";
 	const rawSessionKey = searchParams.get("session_key");
+
+	// 0. Proxy opcional para cargar o listar cassettes alojados en Cloudflare R2 (evita problemas CORS)
+	const rawR2Catalog = searchParams.get("r2_catalog") === "1";
+	const rawCassetteUrl = searchParams.get("cassette_url")?.trim();
+	const r2Base = env.R2_PUBLIC_URL?.trim().replace(/\/+$/, "") || "";
+
+	if (rawR2Catalog) {
+		if (!r2Base) {
+			return NextResponse.json({ enabled: false, cassettes: [] }, { headers: CACHE_HEADERS });
+		}
+		try {
+			const idxRes = await fetch(`${r2Base}/index.json`, { next: { revalidate: 300 } });
+			if (idxRes.ok) {
+				const list = await idxRes.json();
+				return NextResponse.json(
+					{ enabled: true, baseUrl: r2Base, cassettes: Array.isArray(list) ? list : [] },
+					{ headers: CACHE_HEADERS }
+				);
+			}
+		} catch {}
+		return NextResponse.json({ enabled: true, baseUrl: r2Base, cassettes: [] }, { headers: CACHE_HEADERS });
+	}
+
+	if (rawCassetteUrl) {
+		try {
+			const parsed = new URL(rawCassetteUrl);
+			if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+				return NextResponse.json({ error: "URL inválida" }, { status: 400 });
+			}
+			const upstream = await fetch(parsed.toString());
+			if (!upstream.ok) {
+				return NextResponse.json({ error: `HTTP ${upstream.status}` }, { status: upstream.status });
+			}
+			const buf = await upstream.arrayBuffer();
+			const isGz = parsed.pathname.endsWith(".gz") || upstream.headers.get("content-type")?.includes("gzip");
+			return new NextResponse(buf, {
+				headers: {
+					"Content-Type": isGz ? "application/gzip" : "application/octet-stream",
+					...CACHE_HEADERS,
+				},
+			});
+		} catch {
+			return NextResponse.json({ error: "No se pudo descargar el cassette" }, { status: 400 });
+		}
+	}
 
 	// 1. Listar sesiones disponibles para reproducir en Modo Replay
 	if (listMode) {
