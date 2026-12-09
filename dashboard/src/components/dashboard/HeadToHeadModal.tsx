@@ -14,41 +14,10 @@ interface Props {
 	initialDriver2?: string;
 }
 
-const DRIVER_CODE_TO_NUM: Record<string, string> = {
-	NOR: "1", VER: "3", BOR: "5", HAD: "6", GAS: "10",
-	PER: "11", ANT: "12", ALO: "14", LEC: "16", STR: "18",
-	TSU: "22", ALB: "23", HUL: "27", HIR: "29", LAW: "30",
-	OCO: "31", LIN: "41", COL: "43", HAM: "44", CAM: "51",
-	SAI: "55", RUS: "63", BOT: "77", PIA: "81", BEA: "87",
-};
+import { DRIVER_CODE_TO_NUM_2027, DEFAULT_GRID_MAP_2027 } from "@/data/seasonRoster";
 
-const DEFAULT_2026_GRID: Record<string, any> = {
-	"1": { RacingNumber: "1", Tla: "NOR", FullName: "Lando Norris", BroadcastName: "L. NORRIS", TeamName: "McLaren", TeamColour: "ff8700" },
-	"3": { RacingNumber: "3", Tla: "VER", FullName: "Max Verstappen", BroadcastName: "M. VERSTAPPEN", TeamName: "Red Bull Racing", TeamColour: "3671c6" },
-	"5": { RacingNumber: "5", Tla: "BOR", FullName: "Gabriel Bortoleto", BroadcastName: "G. BORTOLETO", TeamName: "Audi", TeamColour: "c0c0c0" },
-	"6": { RacingNumber: "6", Tla: "HAD", FullName: "Isack Hadjar", BroadcastName: "I. HADJAR", TeamName: "Red Bull Racing", TeamColour: "3671c6" },
-	"10": { RacingNumber: "10", Tla: "GAS", FullName: "Pierre Gasly", BroadcastName: "P. GASLY", TeamName: "Alpine", TeamColour: "0093cc" },
-	"11": { RacingNumber: "11", Tla: "PER", FullName: "Sergio Pérez", BroadcastName: "S. PÉREZ", TeamName: "Cadillac F1 Team", TeamColour: "d1a153" },
-	"12": { RacingNumber: "12", Tla: "ANT", FullName: "Andrea Kimi Antonelli", BroadcastName: "K. ANTONELLI", TeamName: "Mercedes", TeamColour: "27f4d2" },
-	"14": { RacingNumber: "14", Tla: "ALO", FullName: "Fernando Alonso", BroadcastName: "F. ALONSO", TeamName: "Aston Martin", TeamColour: "006f62" },
-	"16": { RacingNumber: "16", Tla: "LEC", FullName: "Charles Leclerc", BroadcastName: "C. LECLERC", TeamName: "Ferrari", TeamColour: "e80020" },
-	"18": { RacingNumber: "18", Tla: "STR", FullName: "Lance Stroll", BroadcastName: "L. STROLL", TeamName: "Aston Martin", TeamColour: "006f62" },
-	"22": { RacingNumber: "22", Tla: "TSU", FullName: "Yuki Tsunoda", BroadcastName: "Y. TSUNODA", TeamName: "RB F1 Team", TeamColour: "4b77ff" },
-	"23": { RacingNumber: "23", Tla: "ALB", FullName: "Alexander Albon", BroadcastName: "A. ALBON", TeamName: "Williams", TeamColour: "005aff" },
-	"27": { RacingNumber: "27", Tla: "HUL", FullName: "Nico Hülkenberg", BroadcastName: "N. HÜLKENBERG", TeamName: "Audi", TeamColour: "c0c0c0" },
-	"29": { RacingNumber: "29", Tla: "HIR", FullName: "Ryo Hirakawa", BroadcastName: "R. HIRAKAWA", TeamName: "Haas F1 Team", TeamColour: "e10600" },
-	"30": { RacingNumber: "30", Tla: "LAW", FullName: "Liam Lawson", BroadcastName: "L. LAWSON", TeamName: "RB F1 Team", TeamColour: "4b77ff" },
-	"31": { RacingNumber: "31", Tla: "OCO", FullName: "Esteban Ocon", BroadcastName: "E. OCON", TeamName: "Haas F1 Team", TeamColour: "e10600" },
-	"41": { RacingNumber: "41", Tla: "LIN", FullName: "Arvid Lindblad", BroadcastName: "A. LINDBLAD", TeamName: "RB F1 Team", TeamColour: "4b77ff" },
-	"43": { RacingNumber: "43", Tla: "COL", FullName: "Franco Colapinto", BroadcastName: "F. COLAPINTO", TeamName: "Alpine", TeamColour: "0093cc" },
-	"44": { RacingNumber: "44", Tla: "HAM", FullName: "Lewis Hamilton", BroadcastName: "L. HAMILTON", TeamName: "Ferrari", TeamColour: "e80020" },
-	"51": { RacingNumber: "51", Tla: "CAM", FullName: "Rafael Camara", BroadcastName: "R. CAMARA", TeamName: "Haas F1 Team", TeamColour: "e10600" },
-	"55": { RacingNumber: "55", Tla: "SAI", FullName: "Carlos Sainz", BroadcastName: "C. SAINZ", TeamName: "Williams", TeamColour: "005aff" },
-	"63": { RacingNumber: "63", Tla: "RUS", FullName: "George Russell", BroadcastName: "G. RUSSELL", TeamName: "Mercedes", TeamColour: "27f4d2" },
-	"77": { RacingNumber: "77", Tla: "BOT", FullName: "Valtteri Bottas", BroadcastName: "V. BOTTAS", TeamName: "Cadillac F1 Team", TeamColour: "d1a153" },
-	"81": { RacingNumber: "81", Tla: "PIA", FullName: "Oscar Piastri", BroadcastName: "O. PIASTRI", TeamName: "McLaren", TeamColour: "ff8700" },
-	"87": { RacingNumber: "87", Tla: "BEA", FullName: "Oliver Bearman", BroadcastName: "O. BEARMAN", TeamName: "Haas F1 Team", TeamColour: "e10600" },
-};
+const DRIVER_CODE_TO_NUM: Record<string, string> = DRIVER_CODE_TO_NUM_2027;
+const DEFAULT_2026_GRID: Record<string, any> = DEFAULT_GRID_MAP_2027;
 
 // Mapa vacío sin fallbacks estáticos: el Head-to-Head usa únicamente telemetría en vivo o sesiones reales
 const FALLBACK_RACE_MAP: Record<string, any> = {};

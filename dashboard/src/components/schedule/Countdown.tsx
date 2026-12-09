@@ -102,6 +102,9 @@ export default function Countdown({ next, type, countryName, eventName }: Props)
 		} else if (raw === "practice3" || raw === "fp3") {
 			title = t("schedule_page.action_fp3", "LOS LIBRES 3");
 			isPlural = true;
+		} else if (raw.startsWith("day")) {
+			const dayNum = raw.replace(/\D/g, "") || "1";
+			title = language === "en" ? `TESTING DAY ${dayNum}` : language === "pt" ? `TESTES DIA ${dayNum}` : `TESTS DÍA ${dayNum}`;
 		} else {
 			title = (next.kind || "").toUpperCase();
 		}

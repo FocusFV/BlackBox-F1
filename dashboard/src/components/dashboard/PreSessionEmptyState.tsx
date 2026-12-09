@@ -128,7 +128,9 @@ export function PreSessionEmptyState({ sessionLabel, compact = false }: PreSessi
 						<div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 bg-black/80 backdrop-blur-md border border-zinc-700/70 px-2.5 py-1 rounded-lg">
 							<FlagIcon className="w-3 h-3 text-amber-400" />
 							<span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-								{t("parc_ferme.next_round", "Próxima Ronda")} · R{nextInfo.round}
+								{nextInfo.isPreSeasonTesting
+									? (language === "en" ? "Pre-Season Testing · Official" : language === "pt" ? "Testes Pré-Temporada · Oficial" : "Tests Pretemporada · Oficial")
+									: `${t("parc_ferme.next_round", "Próxima Ronda")} · R${nextInfo.round}`}
 							</span>
 						</div>
 					</div>

@@ -10,6 +10,8 @@ interface GpNameRecord {
 }
 
 const GP_TRANSLATIONS_TABLE: Record<string, GpNameRecord> = {
+	"bahrain pre-season testing": { es: "Tests Pretemporada Baréin", en: "Bahrain Pre-Season Testing", pt: "Testes Pré-Temporada Bahrein" },
+	"pre-season testing": { es: "Tests de Pretemporada", en: "Pre-Season Testing", pt: "Testes de Pré-Temporada" },
 	australia: { es: "Gran Premio de Australia", en: "Australian Grand Prix", pt: "Grande Prêmio da Austrália" },
 	china: { es: "Gran Premio de China", en: "Chinese Grand Prix", pt: "Grande Prêmio da China" },
 	japan: { es: "Gran Premio de Japón", en: "Japanese Grand Prix", pt: "Grande Prêmio do Japão" },
@@ -21,6 +23,14 @@ const GP_TRANSLATIONS_TABLE: Record<string, GpNameRecord> = {
 	canada: { es: "Gran Premio de Canadá", en: "Canadian Grand Prix", pt: "Grande Prêmio do Canadá" },
 	spain: { es: "Gran Premio de España", en: "Spanish Grand Prix", pt: "Grande Prêmio da Espanha" },
 	barcelona: { es: "Gran Premio de Barcelona", en: "Barcelona Grand Prix", pt: "Grande Prêmio de Barcelona" },
+	madrid: { es: "Gran Premio de España (Madrid)", en: "Spanish Grand Prix (Madrid)", pt: "Grande Prêmio da Espanha (Madri)" },
+	madring: { es: "Gran Premio de España (Madrid)", en: "Spanish Grand Prix (Madrid)", pt: "Grande Prêmio da Espanha (Madri)" },
+	portugal: { es: "Gran Premio de Portugal", en: "Portuguese Grand Prix", pt: "Grande Prêmio de Portugal" },
+	portuguese: { es: "Gran Premio de Portugal", en: "Portuguese Grand Prix", pt: "Grande Prêmio de Portugal" },
+	portimao: { es: "Gran Premio de Portugal", en: "Portuguese Grand Prix", pt: "Grande Prêmio de Portugal" },
+	turkey: { es: "Gran Premio de Turquía", en: "Turkish Grand Prix", pt: "Grande Prêmio da Turquia" },
+	turkish: { es: "Gran Premio de Turquía", en: "Turkish Grand Prix", pt: "Grande Prêmio da Turquia" },
+	istanbul: { es: "Gran Premio de Turquía", en: "Turkish Grand Prix", pt: "Grande Prêmio da Turquia" },
 	austria: { es: "Gran Premio de Austria", en: "Austrian Grand Prix", pt: "Grande Prêmio da Áustria" },
 	"great britain": { es: "Gran Premio de Gran Bretaña", en: "British Grand Prix", pt: "Grande Prêmio da Grã-Bretanha" },
 	silverstone: { es: "Gran Premio de Gran Bretaña", en: "British Grand Prix", pt: "Grande Prêmio da Grã-Bretanha" },
@@ -88,6 +98,15 @@ const COUNTRY_TO_CODE: Record<string, string> = {
 	netherlands: "ned",
 	"paises bajos": "ned",
 	portugal: "por",
+	portimao: "por",
+	"portimão": "por",
+	turkey: "tur",
+	turquia: "tur",
+	"turquía": "tur",
+	istanbul: "tur",
+	estambul: "tur",
+	madrid: "esp",
+	madring: "esp",
 	qatar: "qat",
 	singapore: "sgp",
 	singapur: "sgp",
@@ -198,6 +217,10 @@ const COUNTRY_TRANSLATIONS: Record<string, { es: string; en: string; pt: string 
 	malasia: { es: "Malasia", en: "Malaysia", pt: "Malásia" },
 	malásia: { es: "Malasia", en: "Malaysia", pt: "Malásia" },
 	sepang: { es: "Malasia", en: "Malaysia", pt: "Malásia" },
+	portugal: { es: "Portugal", en: "Portugal", pt: "Portugal" },
+	turkey: { es: "Turquía", en: "Turkey", pt: "Turquia" },
+	turquia: { es: "Turquía", en: "Turkey", pt: "Turquia" },
+	istanbul: { es: "Turquía", en: "Turkey", pt: "Turquia" },
 };
 
 export function translateCountry(country?: string, lang: F1Lang = "es"): string {
@@ -269,6 +292,13 @@ export function translateSessionName(session?: string, lang: F1Lang = "es", shor
 	}
 	if (lower === "race" || lower.includes("carrera") || lower.includes("corrida")) {
 		return lang === "en" ? (short ? "Race" : "Grand Prix") : lang === "pt" ? (short ? "Corrida" : "Grande Prêmio") : (short ? "Carrera" : "Gran Premio");
+	}
+	const dayMatch = lower.match(/^day\s*(\d+)$/i);
+	if (dayMatch) {
+		return lang === "en" ? `Day ${dayMatch[1]}` : lang === "pt" ? `Dia ${dayMatch[1]}` : `Día ${dayMatch[1]}`;
+	}
+	if (lower.includes("testing") || lower.includes("pre-season")) {
+		return lang === "en" ? "Pre-Season Testing" : lang === "pt" ? "Testes Pré-Temporada" : "Tests Pretemporada";
 	}
 	return session;
 }

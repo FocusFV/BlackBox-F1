@@ -7,6 +7,7 @@ import Schedule from "@/components/schedule/Schedule";
 
 import { useDataStore } from "@/stores/useDataStore";
 import { useTranslation } from "@/hooks/useTranslation";
+import { ACTIVE_SEASON } from "@/lib/seasonCalendar";
 
 export default function SchedulePage() {
 	const { t } = useTranslation();
@@ -57,7 +58,7 @@ export default function SchedulePage() {
 					<div className="w-full max-w-lg border border-zinc-800 bg-zinc-950/80 backdrop-blur-md p-4 rounded-2xl flex flex-col gap-3 text-left">
 						<div className="flex items-center justify-between border-b border-zinc-900 pb-2">
 							<span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">{t("schedule_page.pit_audio_title", "Audio de Boxes (En Vivo)")}</span>
-							<span className="text-[10px] bg-zinc-800 px-2 py-0.5 rounded text-amber-400 font-bold">2026</span>
+							<span className="text-[10px] bg-zinc-800 px-2 py-0.5 rounded text-amber-400 font-bold">{ACTIVE_SEASON}</span>
 						</div>
 						
 						<audio 

@@ -56,6 +56,10 @@ const TEAM_COLORS_2026: Record<string, { bg: string; text: string }> = {
 	MAG: { bg: "#f3f4f6", text: "#ffffff" },
 	DOO: { bg: "#f3f4f6", text: "#ffffff" },
 	HIR: { bg: "#f3f4f6", text: "#ffffff" },
+	BEA: { bg: "#f3f4f6", text: "#ffffff" },
+	CAM: { bg: "#f3f4f6", text: "#ffffff" },
+	LAW: { bg: "#4b77ff", text: "#ffffff" },
+	LIN: { bg: "#4b77ff", text: "#ffffff" },
 	SAI: { bg: "#0040ff", text: "#ffffff" },
 	ALB: { bg: "#0040ff", text: "#ffffff" },
 	BRO: { bg: "#0040ff", text: "#ffffff" },
@@ -276,14 +280,19 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 	const [corners, setCorners] = useState<Corner[]>([]);
 	const [rotation, setRotation] = useState<number>(0);
 	const [finishLine, setFinishLine] = useState<null | { x: number; y: number; startAngle: number }>(null);
-
-
+	const [mapUnavailable, setMapUnavailable] = useState<boolean>(false);
 
 	useEffect(() => {
+		let active = true;
+		setMapUnavailable(false);
 		(async () => {
 			if (!circuitKey) return;
 			const mapJson = await fetchMap(circuitKey);
-			if (!mapJson) return;
+			if (!active) return;
+			if (!mapJson) {
+				setMapUnavailable(true);
+				return;
+			}
 
 			const cX = (Math.max(...mapJson.x) - Math.min(...mapJson.x)) / 2;
 			const cY = (Math.max(...mapJson.y) - Math.min(...mapJson.y)) / 2;
@@ -318,6 +327,7 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 			setPoints(rotatedPoints); setRotation(fixedRotation); setCorners(cornerPositions);
 			setFinishLine({ x: rotatedFinishLine.x, y: rotatedFinishLine.y, startAngle });
 		})();
+		return () => { active = false; };
 	}, [circuitKey]);
 
 	const yellowSectors = useMemo(() => findYellowSectors(raceControlMessages), [raceControlMessages]);
@@ -339,6 +349,23 @@ export default function Map({ filter, circuitKey: propCircuitKey }: { filter?: s
 	}, [points]);
 
 	if (!points || !minX || !minY || !widthX || !widthY) {
+		if (mapUnavailable) {
+			const fallbackCircuit = getCircuitDetails(
+				sessionInfo?.Meeting?.Name || "",
+				sessionInfo?.Meeting?.Country?.Name || "",
+				(sessionInfo?.Meeting?.Circuit?.ShortName || "").toLowerCase()
+			);
+			return (
+				<div className="relative h-full w-full flex flex-col items-center justify-center p-6 rounded-xl border border-zinc-800/80 bg-zinc-950/60" style={{ minHeight: "35rem" }}>
+					<svg viewBox="0 0 320 300" className="w-full max-w-md h-auto opacity-85">
+						<path d={fallbackCircuit.svgPath} fill="none" stroke="#ffffff" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+					</svg>
+					<span className="mt-3 text-[11px] font-mono uppercase tracking-widest text-zinc-400">
+						{fallbackCircuit.name} · {t("map.gps_pending", "Cartografía GPS oficial pendiente de FIA")}
+					</span>
+				</div>
+			);
+		}
 		return (
 			<div className="h-full w-full p-2" style={{ minHeight: "35rem" }}>
 				<div className="h-full w-full animate-pulse rounded-lg bg-zinc-900 border border-zinc-800" />

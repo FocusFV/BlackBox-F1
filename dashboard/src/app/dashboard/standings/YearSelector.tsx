@@ -4,6 +4,8 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronDown, Calendar } from "lucide-react";
 
+import { ACTIVE_SEASON } from "@/lib/seasonCalendar";
+
 interface YearSelectorProps {
     selectedYear: number;
     onYearChange: (year: number) => void;
@@ -11,7 +13,7 @@ interface YearSelectorProps {
 
 export default function YearSelector({ selectedYear, onYearChange }: YearSelectorProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const years = [2026, 2025, 2024, 2023, 2022, 2021];
+    const years = Array.from({ length: 7 }, (_, i) => ACTIVE_SEASON - i);
 
     return (
         <div className="relative z-50">

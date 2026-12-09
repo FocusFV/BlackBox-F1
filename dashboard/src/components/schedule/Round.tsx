@@ -38,7 +38,9 @@ const countryCodeMap: Record<string, string> = {
 	Qatar: "qat", Singapore: "sgp", "United Arab Emirates": "uae", "United States": "usa",
 	USA: "usa", "Las Vegas": "usa", Miami: "usa", Austin: "usa",
 	UAE: "uae", "Emiratos Árabes Unidos": "uae", "Emiratos Árabes": "uae",
-	Malaysia: "mys", Malasia: "mys", Sepang: "mys"
+	Malaysia: "mys", Malasia: "mys", Sepang: "mys",
+	Turkey: "tur", Turquía: "tur", Istanbul: "tur", Estambul: "tur",
+	Madrid: "esp", Madring: "esp", Portimão: "por", Portimao: "por"
 };
 
 export default function Round({ round, nextName, hideBadge = false }: Props) {
@@ -135,6 +137,12 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 								</>
 							)}
 
+							{round.isPreSeasonTesting && (
+								<span className="text-[8px] font-black uppercase tracking-widest text-cyan-300 bg-cyan-950/70 px-2 py-0.5 rounded-full border border-cyan-500/40 shrink-0">
+									{language === "en" ? "TESTING · NO POINTS" : language === "pt" ? "TESTES · SEM PONTOS" : "TESTS · SIN PUNTOS"}
+								</span>
+							)}
+
 							{isRoundOver && (
 								<span className="text-[8px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-900/80 px-2 py-0.5 rounded-full border border-zinc-800 shrink-0">
 									{t("common.finished", "FINALIZADO")}
@@ -144,7 +152,12 @@ export default function Round({ round, nextName, hideBadge = false }: Props) {
 
 						<div className="flex items-center justify-between sm:justify-start gap-2 mt-1 sm:mt-0.5">
 							<span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">
-								{translatedCountry} · {calRound?.Circuit?.circuitName || circuitInfo.name} · {round.roundNumber ? `${t("schedule_page.round_label", "Ronda")} ${round.roundNumber}` : ""}
+								{translatedCountry} · {calRound?.Circuit?.circuitName || circuitInfo.name} ·{" "}
+								{round.isPreSeasonTesting
+									? (language === "en" ? "Pre-Season Official" : language === "pt" ? "Pré-Temporada Oficial" : "Pretemporada Oficial")
+									: round.roundNumber
+									? `${t("schedule_page.round_label", "Ronda")} ${round.roundNumber}`
+									: ""}
 							</span>
 							{/* Fecha móvil visible y completa sin competir con el título */}
 							<span className="sm:hidden text-[11px] font-black uppercase tracking-wider text-amber-400 font-mono shrink-0">

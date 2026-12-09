@@ -1,5 +1,11 @@
 import { translateSessionName, getCountryCodeForGp } from "./f1Translations";
-import calendar2026 from "@/data/calendar2026.json";
+import {
+	getActiveCalendarSync,
+	getActiveSeason,
+	type CalendarRaceEntry,
+} from "./seasonCalendar";
+
+export type { CalendarRaceEntry };
 
 export interface ScheduleSession {
 	name: string;
@@ -34,6 +40,22 @@ function extractSessionsFromRaces(races: any[], now: number = Date.now()): Sched
 		// Si el fin de semana está en curso o es el próximo
 		if (raceEnd >= now - 12 * 3600 * 1000) {
 			const sessions: ScheduleSession[] = [];
+
+			if (race.isPreSeasonTesting && Array.isArray(race.TestingSessions) && race.TestingSessions.length > 0) {
+				for (const ts of race.TestingSessions) {
+					const start = parseDateToMs(ts.date, ts.time);
+					const explicitEnd = ts.endDate ? parseDateToMs(ts.endDate, ts.endTime || ts.time) : null;
+					if (start) {
+						sessions.push({
+							name: ts.name || "Tests Pretemporada",
+							start,
+							end: explicitEnd && explicitEnd > start ? explicitEnd : start + 8 * 3600 * 1000,
+						});
+					}
+				}
+				sessions.sort((a, b) => a.start - b.start);
+				return sessions;
+			}
 
 			const sessionDefs = [
 				{ key: "FirstPractice", name: "Práctica 1", dur: 2 },
@@ -96,8 +118,20 @@ export async function getUpcomingSessions(): Promise<ScheduleSession[]> {
 			}
 		}
 
-		// 2. Fallback resiliente con Jolpica / Ergast
-		const ergastRes = await fetch("https://api.jolpi.ca/ergast/f1/current.json", {
+		// 2. Calendario inteligente propio (OpenF1 + fallback local)
+		const calRes = await fetch(`/api/calendar?season=${getActiveSeason()}`, {
+			next: { revalidate: 1800 },
+		}).catch(() => null);
+
+		if (calRes && calRes.ok) {
+			const data = await calRes.json();
+			const races = data?.races || [];
+			const parsed = extractSessionsFromRaces(races);
+			if (parsed.length > 0) return parsed;
+		}
+
+		// 3. Fallback resiliente con Jolpica / Ergast
+		const ergastRes = await fetch(`https://api.jolpi.ca/ergast/f1/${getActiveSeason()}.json`, {
 			next: { revalidate: 3600 },
 		}).catch(() => null);
 
@@ -111,8 +145,8 @@ export async function getUpcomingSessions(): Promise<ScheduleSession[]> {
 		console.error("Error obteniendo calendario de sesiones:", e);
 	}
 
-	// 3. Fallback local desde calendar2026.json si las APIs externas no responden
-	return extractSessionsFromRaces(calendar2026 as any[]);
+	// 4. Fallback local desde el calendario oficial activo
+	return extractSessionsFromRaces(getActiveCalendarSync() as any[]);
 }
 
 // ⏱️ Evalúa si en este instante hay alguna sesión activa o cuál es la próxima
@@ -195,33 +229,9 @@ export interface SmartGpContext {
 	firstPracticeDate: string;// YYYY-MM-DD
 }
 
-export interface CalendarRaceEntry {
-	season?: string;
-	round: string;
-	raceName: string;
-	date: string;
-	time?: string;
-	Circuit?: {
-		circuitId?: string;
-		circuitName?: string;
-		Location?: {
-			lat?: string;
-			long?: string;
-			locality?: string;
-			country?: string;
-		};
-	};
-	FirstPractice?: { date?: string; time?: string };
-	SecondPractice?: { date?: string; time?: string };
-	ThirdPractice?: { date?: string; time?: string };
-	SprintQualifying?: { date?: string; time?: string };
-	SprintShootout?: { date?: string; time?: string };
-	Sprint?: { date?: string; time?: string };
-	Qualifying?: { date?: string; time?: string };
-}
-
 function getCalendarMetaForRace(race: any) {
-	const calMatch = (calendar2026 as CalendarRaceEntry[]).find(
+	const activeCalendar = getActiveCalendarSync();
+	const calMatch = activeCalendar.find(
 		(c) => String(c.round) === String(race?.round) || (race?.date && c.date === race.date)
 	);
 	const circuit = race?.Circuit || calMatch?.Circuit || {};
@@ -256,7 +266,7 @@ function resolveSmartGpContextFromRaces(races: any[], now: number = Date.now()):
 			const satStart = new Date(`${satDate}T00:00:00Z`).getTime();
 			const sunStart = new Date(`${race.date}T00:00:00Z`).getTime();
 
-			const calMatch = (calendar2026 as any[]).find((c: any) => String(c.round) === String(race.round));
+			const calMatch = (getActiveCalendarSync() as any[]).find((c: any) => String(c.round) === String(race.round));
 			const hasSprint = Boolean(
 				race.Sprint ||
 				race.SprintQualifying ||
@@ -341,7 +351,7 @@ function resolveSmartGpContextFromRaces(races: any[], now: number = Date.now()):
 	}
 
 	if (lastCompleted) {
-		const calMatch = (calendar2026 as any[]).find((c: any) => String(c.round) === String(lastCompleted.round));
+		const calMatch = (getActiveCalendarSync() as any[]).find((c: any) => String(c.round) === String(lastCompleted.round));
 		const meta = getCalendarMetaForRace(lastCompleted);
 		const isSprint = Boolean(
 			lastCompleted.Sprint ||
@@ -379,10 +389,11 @@ function resolveSmartGpContextFromRaces(races: any[], now: number = Date.now()):
 }
 
 export function getCalendarGpContextSync(now: number = Date.now()): SmartGpContext {
-	const resolved = resolveSmartGpContextFromRaces(calendar2026 as any[], now);
+	const activeCalendar = getActiveCalendarSync(now);
+	const resolved = resolveSmartGpContextFromRaces(activeCalendar as any[], now);
 	if (resolved) return resolved;
 
-	const firstRace = (calendar2026 as any[])[0];
+	const firstRace = (activeCalendar as any[])[0];
 	const meta = getCalendarMetaForRace(firstRace);
 	return {
 		isWeekendActive: false,
@@ -407,6 +418,7 @@ export function getCalendarGpContextSync(now: number = Date.now()): SmartGpConte
 
 export function getNextCalendarSessionSync(now: number = Date.now()): {
 	round: number;
+	isPreSeasonTesting?: boolean;
 	raceName: string;
 	country: string;
 	countryCode: string;
@@ -420,35 +432,44 @@ export function getNextCalendarSessionSync(now: number = Date.now()): {
 	sessionName: string;
 	targetDate: Date | null;
 } {
-	const races = calendar2026 as any[];
+	const races = getActiveCalendarSync(now) as any[];
 	for (const race of races) {
 		const raceStart = parseDateToMs(race.date, race.time || "14:00:00Z");
 		if (!raceStart) continue;
-		const raceEnd = raceStart + 3 * 3600 * 1000;
+		const isTesting = Boolean(race.isPreSeasonTesting || /pre-season|testing/i.test(race.raceName || ""));
+		const raceEnd = isTesting ? raceStart + 8 * 3600 * 1000 : raceStart + 3 * 3600 * 1000;
 		if (raceEnd < now) continue;
 
-		const candidateDefs = [
-			{ name: "Práctica 1", ms: parseDateToMs(race.FirstPractice?.date, race.FirstPractice?.time) },
-			{ name: "Práctica 2", ms: parseDateToMs(race.SecondPractice?.date, race.SecondPractice?.time) },
-			{ name: "Práctica 3", ms: parseDateToMs(race.ThirdPractice?.date, race.ThirdPractice?.time) },
-			{
-				name: "Sprint Shootout",
-				ms: parseDateToMs(
-					race.SprintQualifying?.date || race.SprintShootout?.date,
-					race.SprintQualifying?.time || race.SprintShootout?.time
-				),
-			},
-			{ name: "Carrera Sprint", ms: parseDateToMs(race.Sprint?.date, race.Sprint?.time) },
-			{ name: "Clasificación", ms: parseDateToMs(race.Qualifying?.date, race.Qualifying?.time) },
-			{ name: "Gran Premio (Carrera)", ms: raceStart },
-		]
-			.filter((s): s is { name: string; ms: number } => s.ms !== null)
-			.sort((a, b) => a.ms - b.ms);
+		const candidateDefs = isTesting && Array.isArray(race.TestingSessions) && race.TestingSessions.length > 0
+			? race.TestingSessions.map((ts: any) => ({
+					name: ts.name || "Tests Pretemporada",
+					ms: parseDateToMs(ts.date, ts.time),
+			  }))
+					.filter((s: any): s is { name: string; ms: number } => s.ms !== null)
+					.sort((a: any, b: any) => a.ms - b.ms)
+			: [
+					{ name: "Práctica 1", ms: parseDateToMs(race.FirstPractice?.date, race.FirstPractice?.time) },
+					{ name: "Práctica 2", ms: parseDateToMs(race.SecondPractice?.date, race.SecondPractice?.time) },
+					{ name: "Práctica 3", ms: parseDateToMs(race.ThirdPractice?.date, race.ThirdPractice?.time) },
+					{
+						name: "Sprint Shootout",
+						ms: parseDateToMs(
+							race.SprintQualifying?.date || race.SprintShootout?.date,
+							race.SprintQualifying?.time || race.SprintShootout?.time
+						),
+					},
+					{ name: "Carrera Sprint", ms: parseDateToMs(race.Sprint?.date, race.Sprint?.time) },
+					{ name: "Clasificación", ms: parseDateToMs(race.Qualifying?.date, race.Qualifying?.time) },
+					{ name: "Gran Premio (Carrera)", ms: raceStart },
+			  ]
+					.filter((s): s is { name: string; ms: number } => s.ms !== null)
+					.sort((a, b) => a.ms - b.ms);
 
-		const upcoming = candidateDefs.find((s) => s.ms > now) || candidateDefs[candidateDefs.length - 1];
+		const upcoming = candidateDefs.find((s: { name: string; ms: number }) => s.ms > now) || candidateDefs[candidateDefs.length - 1];
 		const meta = getCalendarMetaForRace(race);
 		return {
-			round: parseInt(race.round, 10) || 1,
+			round: parseInt(race.round, 10) || 0,
+			isPreSeasonTesting: isTesting || undefined,
 			raceName: race.raceName,
 			country: meta.country,
 			countryCode: getCountryCodeForGp(race.raceName, meta.country) || "",
@@ -459,7 +480,7 @@ export function getNextCalendarSessionSync(now: number = Date.now()): {
 			firstPracticeDate: race.FirstPractice?.date || race.date || "",
 			lat: meta.lat,
 			lon: meta.lon,
-			sessionName: upcoming?.name || "Práctica 1",
+			sessionName: upcoming?.name || (isTesting ? "Day 1" : "Práctica 1"),
 			targetDate: upcoming ? new Date(upcoming.ms) : null,
 		};
 	}
@@ -468,6 +489,7 @@ export function getNextCalendarSessionSync(now: number = Date.now()): {
 	const meta = getCalendarMetaForRace(lastRace);
 	return {
 		round: parseInt(lastRace?.round, 10) || races.length,
+		isPreSeasonTesting: Boolean(lastRace?.isPreSeasonTesting) || undefined,
 		raceName: lastRace?.raceName || "Formula 1 Grand Prix",
 		country: meta.country,
 		countryCode: getCountryCodeForGp(lastRace?.raceName, meta.country) || "",
@@ -488,7 +510,7 @@ export function findCalendarRound(options?: {
 	gpName?: string | null;
 	now?: number;
 }): CalendarRaceEntry {
-	const races = calendar2026 as CalendarRaceEntry[];
+	const races = getActiveCalendarSync(options?.now ?? Date.now());
 	const cleanDate = options?.date?.trim();
 	if (cleanDate) {
 		const byExactDate = races.find(
@@ -499,7 +521,8 @@ export function findCalendarRound(options?: {
 				r.ThirdPractice?.date === cleanDate ||
 				r.Qualifying?.date === cleanDate ||
 				r.Sprint?.date === cleanDate ||
-				r.SprintQualifying?.date === cleanDate
+				r.SprintQualifying?.date === cleanDate ||
+				r.TestingSessions?.some((ts) => ts.date === cleanDate)
 		);
 		if (byExactDate) return byExactDate;
 
@@ -534,7 +557,12 @@ export function findCalendarRound(options?: {
 				(cleanGp.includes("países bajos") && rName.includes("dutch")) ||
 				(cleanGp.includes("reino unido") && rName.includes("british")) ||
 				(cleanGp.includes("estados unidos") && rName.includes("united states")) ||
-				(cleanGp.includes("ciudad de méxico") && rName.includes("mexico"))
+				(cleanGp.includes("ciudad de méxico") && rName.includes("mexico")) ||
+				(cleanGp.includes("portugal") && rName.includes("portuguese")) ||
+				(cleanGp.includes("portim") && (rName.includes("portuguese") || cId.includes("portimao"))) ||
+				(cleanGp.includes("turqu") && rName.includes("turkish")) ||
+				(cleanGp.includes("estambul") && (rName.includes("turkish") || cId.includes("istanbul"))) ||
+				(cleanGp.includes("madrid") && (rName.includes("spanish") || cId.includes("madring")))
 			);
 		});
 		if (byName) return byName;

@@ -153,7 +153,7 @@ export default function Home() {
 							<Zap className="w-5 h-5" />
 						</div>
 						<div className="text-left font-mono">
-							<p className="text-[10px] text-zinc-500 uppercase tracking-widest">{t("home.specs_season_label", "TEMPORADA 2026")}</p>
+							<p className="text-[10px] text-zinc-500 uppercase tracking-widest">{t("home.specs_season_label", "TEMPORADA 2027")}</p>
 							<p className="text-xs font-black text-zinc-200">{t("home.specs_season_val", "23 Grandes Premios")}</p>
 						</div>
 					</div>

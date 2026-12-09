@@ -4,6 +4,9 @@ export type Round = {
     countryKey: null;
     roundNumber?: number;
     meetingKey: number; // 🔑 Clave esencial para OpenF1
+    circuitKey?: number;
+    season?: number;
+    isPreSeasonTesting?: boolean;
     start: string;
     end: string;
     sessions: Session[];

@@ -1,27 +1,24 @@
 import type { Map } from "@/types/map.type";
+import { getActiveSeason } from "@/lib/seasonCalendar";
 
 export const fetchMap = async (circuitKey: number): Promise<Map | null> => {
 	try {
-		const year = new Date().getFullYear();
+		const activeSeason = getActiveSeason();
+		const currentYear = new Date().getFullYear();
+		const candidateYears = Array.from(
+			new Set([activeSeason, currentYear, currentYear - 1, currentYear - 2])
+		);
 
-		let mapRequest = await fetch(`https://api.multiviewer.app/api/v1/circuits/${circuitKey}/${year}`, {
-			next: { revalidate: 60 * 60 * 2 },
-		});
-
-		// Si el trazado aún no figura en MultiViewer bajo el año actual, probar años anteriores del MISMO circuitKey
-		for (const fallbackYear of [year - 1, year - 2]) {
-			if (mapRequest.ok) break;
-			mapRequest = await fetch(`https://api.multiviewer.app/api/v1/circuits/${circuitKey}/${fallbackYear}`, {
+		for (const y of candidateYears) {
+			const mapRequest = await fetch(`https://api.multiviewer.app/api/v1/circuits/${circuitKey}/${y}`, {
 				next: { revalidate: 60 * 60 * 2 },
 			});
+			if (mapRequest.ok) {
+				return mapRequest.json();
+			}
 		}
 
-		if (!mapRequest.ok) {
-			console.error("Failed to fetch map", mapRequest);
-			return null;
-		}
-
-		return mapRequest.json();
+		return null;
 	} catch (error) {
 		console.error("Failed to fetch map", error);
 		return null;

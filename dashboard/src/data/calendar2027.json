@@ -1,0 +1,896 @@
+[
+  {
+    "season": "2027",
+    "round": "0",
+    "meetingKey": 1309,
+    "circuitKey": 63,
+    "isPreSeasonTesting": true,
+    "raceName": "Bahrain Pre-Season Testing",
+    "Circuit": {
+      "circuitId": "bahrain",
+      "circuitName": "Bahrain International Circuit",
+      "Location": {
+        "lat": "26.0325",
+        "long": "50.5106",
+        "locality": "Sakhir",
+        "country": "Bahrain"
+      }
+    },
+    "date": "2027-02-27",
+    "time": "04:00:00Z",
+    "TestingSessions": [
+      {
+        "name": "Day 1",
+        "date": "2027-02-24",
+        "time": "04:00:00Z",
+        "endDate": "2027-02-24",
+        "endTime": "12:00:00Z"
+      },
+      {
+        "name": "Day 2",
+        "date": "2027-02-25",
+        "time": "04:00:00Z",
+        "endDate": "2027-02-25",
+        "endTime": "12:00:00Z"
+      },
+      {
+        "name": "Day 3",
+        "date": "2027-02-26",
+        "time": "04:00:00Z",
+        "endDate": "2027-02-26",
+        "endTime": "12:00:00Z"
+      },
+      {
+        "name": "Day 4",
+        "date": "2027-02-27",
+        "time": "04:00:00Z",
+        "endDate": "2027-02-27",
+        "endTime": "12:00:00Z"
+      }
+    ],
+    "FirstPractice": {
+      "date": "2027-02-24",
+      "time": "04:00:00Z"
+    }
+  },
+  {
+    "season": "2027",
+    "round": "1",
+    "meetingKey": 1310,
+    "circuitKey": 63,
+    "raceName": "Bahrain Grand Prix",
+    "Circuit": {
+      "circuitId": "bahrain",
+      "circuitName": "Bahrain International Circuit",
+      "Location": {
+        "lat": "26.0325",
+        "long": "50.5106",
+        "locality": "Sakhir",
+        "country": "Bahrain"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-03-12",
+      "time": "11:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-03-12",
+      "time": "15:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-03-13",
+      "time": "12:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-03-13",
+      "time": "16:00:00Z"
+    },
+    "date": "2027-03-14",
+    "time": "15:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "2",
+    "meetingKey": 1311,
+    "circuitKey": 149,
+    "raceName": "Saudi Arabian Grand Prix",
+    "Circuit": {
+      "circuitId": "jeddah",
+      "circuitName": "Jeddah Corniche Circuit",
+      "Location": {
+        "lat": "21.6319",
+        "long": "39.1044",
+        "locality": "Jeddah",
+        "country": "Saudi Arabia"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-03-19",
+      "time": "13:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-03-19",
+      "time": "17:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-03-20",
+      "time": "13:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-03-20",
+      "time": "17:00:00Z"
+    },
+    "date": "2027-03-21",
+    "time": "18:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "3",
+    "meetingKey": 1312,
+    "circuitKey": 10,
+    "raceName": "Australian Grand Prix",
+    "Circuit": {
+      "circuitId": "albert_park",
+      "circuitName": "Albert Park Grand Prix Circuit",
+      "Location": {
+        "lat": "-37.8497",
+        "long": "144.968",
+        "locality": "Melbourne",
+        "country": "Australia"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-04-02",
+      "time": "02:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-04-02",
+      "time": "06:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-04-03",
+      "time": "02:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-04-03",
+      "time": "06:00:00Z"
+    },
+    "date": "2027-04-04",
+    "time": "05:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "4",
+    "meetingKey": 1313,
+    "circuitKey": 46,
+    "raceName": "Japanese Grand Prix",
+    "Circuit": {
+      "circuitId": "suzuka",
+      "circuitName": "Suzuka Circuit",
+      "Location": {
+        "lat": "34.8431",
+        "long": "136.541",
+        "locality": "Suzuka",
+        "country": "Japan"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-04-09",
+      "time": "02:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-04-09",
+      "time": "06:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-04-10",
+      "time": "02:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-04-10",
+      "time": "06:00:00Z"
+    },
+    "date": "2027-04-11",
+    "time": "06:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "5",
+    "meetingKey": 1314,
+    "circuitKey": 49,
+    "raceName": "Chinese Grand Prix",
+    "Circuit": {
+      "circuitId": "shanghai",
+      "circuitName": "Shanghai International Circuit",
+      "Location": {
+        "lat": "31.3389",
+        "long": "121.22",
+        "locality": "Shanghai",
+        "country": "China"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-04-16",
+      "time": "05:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-04-16",
+      "time": "09:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-04-17",
+      "time": "04:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-04-17",
+      "time": "08:00:00Z"
+    },
+    "date": "2027-04-18",
+    "time": "07:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "6",
+    "meetingKey": 1315,
+    "circuitKey": 151,
+    "raceName": "Miami Grand Prix",
+    "Circuit": {
+      "circuitId": "miami",
+      "circuitName": "Miami International Autodrome",
+      "Location": {
+        "lat": "25.9581",
+        "long": "-80.2389",
+        "locality": "Miami",
+        "country": "USA"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-04-30",
+      "time": "17:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-04-30",
+      "time": "21:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-05-01",
+      "time": "16:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-05-01",
+      "time": "20:00:00Z"
+    },
+    "date": "2027-05-02",
+    "time": "20:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "7",
+    "meetingKey": 1316,
+    "circuitKey": 23,
+    "raceName": "Canadian Grand Prix",
+    "Circuit": {
+      "circuitId": "villeneuve",
+      "circuitName": "Circuit Gilles Villeneuve",
+      "Location": {
+        "lat": "45.5",
+        "long": "-73.5228",
+        "locality": "Montreal",
+        "country": "Canada"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-05-21",
+      "time": "16:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-05-21",
+      "time": "20:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-05-22",
+      "time": "16:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-05-22",
+      "time": "20:00:00Z"
+    },
+    "date": "2027-05-23",
+    "time": "19:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "8",
+    "meetingKey": 1317,
+    "circuitKey": 22,
+    "raceName": "Monaco Grand Prix",
+    "Circuit": {
+      "circuitId": "monaco",
+      "circuitName": "Circuit de Monaco",
+      "Location": {
+        "lat": "43.7347",
+        "long": "7.42056",
+        "locality": "Monte-Carlo",
+        "country": "Monaco"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-06-04",
+      "time": "10:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-06-04",
+      "time": "14:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-06-05",
+      "time": "10:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-06-05",
+      "time": "14:00:00Z"
+    },
+    "date": "2027-06-06",
+    "time": "13:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "9",
+    "meetingKey": 1318,
+    "circuitKey": 147,
+    "raceName": "Portuguese Grand Prix",
+    "Circuit": {
+      "circuitId": "portimao",
+      "circuitName": "Autódromo Internacional do Algarve",
+      "Location": {
+        "lat": "37.227",
+        "long": "-8.6267",
+        "locality": "Portimão",
+        "country": "Portugal"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-06-18",
+      "time": "12:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-06-18",
+      "time": "16:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-06-19",
+      "time": "11:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-06-19",
+      "time": "15:00:00Z"
+    },
+    "date": "2027-06-20",
+    "time": "14:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "10",
+    "meetingKey": 1319,
+    "circuitKey": 2,
+    "raceName": "British Grand Prix",
+    "Circuit": {
+      "circuitId": "silverstone",
+      "circuitName": "Silverstone Circuit",
+      "Location": {
+        "lat": "52.0786",
+        "long": "-1.01694",
+        "locality": "Silverstone",
+        "country": "UK"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-07-02",
+      "time": "11:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-07-02",
+      "time": "15:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-07-03",
+      "time": "11:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-07-03",
+      "time": "15:00:00Z"
+    },
+    "date": "2027-07-04",
+    "time": "14:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "11",
+    "meetingKey": 1320,
+    "circuitKey": 19,
+    "raceName": "Austrian Grand Prix",
+    "Circuit": {
+      "circuitId": "red_bull_ring",
+      "circuitName": "Red Bull Ring",
+      "Location": {
+        "lat": "47.2197",
+        "long": "14.7647",
+        "locality": "Spielberg",
+        "country": "Austria"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-07-09",
+      "time": "11:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-07-09",
+      "time": "15:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-07-10",
+      "time": "10:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-07-10",
+      "time": "14:00:00Z"
+    },
+    "date": "2027-07-11",
+    "time": "13:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "12",
+    "meetingKey": 1321,
+    "circuitKey": 7,
+    "raceName": "Belgian Grand Prix",
+    "Circuit": {
+      "circuitId": "spa",
+      "circuitName": "Circuit de Spa-Francorchamps",
+      "Location": {
+        "lat": "50.4372",
+        "long": "5.97139",
+        "locality": "Spa",
+        "country": "Belgium"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-07-23",
+      "time": "11:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-07-23",
+      "time": "15:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-07-24",
+      "time": "10:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-07-24",
+      "time": "14:00:00Z"
+    },
+    "date": "2027-07-25",
+    "time": "13:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "13",
+    "meetingKey": 1322,
+    "circuitKey": 4,
+    "raceName": "Hungarian Grand Prix",
+    "Circuit": {
+      "circuitId": "hungaroring",
+      "circuitName": "Hungaroring",
+      "Location": {
+        "lat": "47.5789",
+        "long": "19.2486",
+        "locality": "Budapest",
+        "country": "Hungary"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-07-30",
+      "time": "11:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-07-30",
+      "time": "15:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-07-31",
+      "time": "10:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-07-31",
+      "time": "14:00:00Z"
+    },
+    "date": "2027-08-01",
+    "time": "13:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "14",
+    "meetingKey": 1323,
+    "circuitKey": 39,
+    "raceName": "Italian Grand Prix",
+    "Circuit": {
+      "circuitId": "monza",
+      "circuitName": "Autodromo Nazionale di Monza",
+      "Location": {
+        "lat": "45.6156",
+        "long": "9.28111",
+        "locality": "Monza",
+        "country": "Italy"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-09-03",
+      "time": "10:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-09-03",
+      "time": "14:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-09-04",
+      "time": "10:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-09-04",
+      "time": "14:00:00Z"
+    },
+    "date": "2027-09-05",
+    "time": "13:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "15",
+    "meetingKey": 1324,
+    "circuitKey": 153,
+    "raceName": "Spanish Grand Prix",
+    "Circuit": {
+      "circuitId": "madring",
+      "circuitName": "Circuito de Madrid (Madring)",
+      "Location": {
+        "lat": "40.4658",
+        "long": "-3.6164",
+        "locality": "Madrid",
+        "country": "Spain"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-09-10",
+      "time": "11:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-09-10",
+      "time": "15:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-09-11",
+      "time": "10:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-09-11",
+      "time": "14:00:00Z"
+    },
+    "date": "2027-09-12",
+    "time": "13:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "16",
+    "meetingKey": 1325,
+    "circuitKey": 144,
+    "raceName": "Azerbaijan Grand Prix",
+    "Circuit": {
+      "circuitId": "baku",
+      "circuitName": "Baku City Circuit",
+      "Location": {
+        "lat": "40.3725",
+        "long": "49.8533",
+        "locality": "Baku",
+        "country": "Azerbaijan"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-09-24",
+      "time": "08:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-09-24",
+      "time": "12:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-09-25",
+      "time": "08:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-09-25",
+      "time": "12:00:00Z"
+    },
+    "date": "2027-09-26",
+    "time": "11:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "17",
+    "meetingKey": 1326,
+    "circuitKey": 59,
+    "raceName": "Turkish Grand Prix",
+    "Circuit": {
+      "circuitId": "istanbul",
+      "circuitName": "Istanbul Park",
+      "Location": {
+        "lat": "40.9517",
+        "long": "29.405",
+        "locality": "Istanbul",
+        "country": "Turkey"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-10-01",
+      "time": "10:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-10-01",
+      "time": "14:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-10-02",
+      "time": "09:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-10-02",
+      "time": "13:00:00Z"
+    },
+    "date": "2027-10-03",
+    "time": "12:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "18",
+    "meetingKey": 1327,
+    "circuitKey": 61,
+    "raceName": "Singapore Grand Prix",
+    "Circuit": {
+      "circuitId": "marina_bay",
+      "circuitName": "Marina Bay Street Circuit",
+      "Location": {
+        "lat": "1.2914",
+        "long": "103.864",
+        "locality": "Marina Bay",
+        "country": "Singapore"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-10-08",
+      "time": "09:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-10-08",
+      "time": "13:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-10-09",
+      "time": "09:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-10-09",
+      "time": "13:00:00Z"
+    },
+    "date": "2027-10-10",
+    "time": "12:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "19",
+    "meetingKey": 1328,
+    "circuitKey": 9,
+    "raceName": "United States Grand Prix",
+    "Circuit": {
+      "circuitId": "americas",
+      "circuitName": "Circuit of the Americas",
+      "Location": {
+        "lat": "30.1328",
+        "long": "-97.6411",
+        "locality": "Austin",
+        "country": "USA"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-10-22",
+      "time": "17:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-10-22",
+      "time": "21:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-10-23",
+      "time": "17:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-10-23",
+      "time": "21:00:00Z"
+    },
+    "date": "2027-10-24",
+    "time": "20:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "20",
+    "meetingKey": 1329,
+    "circuitKey": 65,
+    "raceName": "Mexican Grand Prix",
+    "Circuit": {
+      "circuitId": "rodriguez",
+      "circuitName": "Autódromo Hermanos Rodríguez",
+      "Location": {
+        "lat": "19.4042",
+        "long": "-99.0907",
+        "locality": "Mexico City",
+        "country": "Mexico"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-10-29",
+      "time": "17:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-10-29",
+      "time": "21:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-10-30",
+      "time": "17:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-10-30",
+      "time": "21:00:00Z"
+    },
+    "date": "2027-10-31",
+    "time": "20:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "21",
+    "meetingKey": 1330,
+    "circuitKey": 14,
+    "raceName": "São Paulo Grand Prix",
+    "Circuit": {
+      "circuitId": "interlagos",
+      "circuitName": "Autódromo José Carlos Pace",
+      "Location": {
+        "lat": "-23.7036",
+        "long": "-46.6997",
+        "locality": "São Paulo",
+        "country": "Brazil"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-11-05",
+      "time": "14:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-11-05",
+      "time": "18:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-11-06",
+      "time": "14:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-11-06",
+      "time": "18:00:00Z"
+    },
+    "date": "2027-11-07",
+    "time": "17:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "22",
+    "meetingKey": 1331,
+    "circuitKey": 152,
+    "raceName": "Las Vegas Grand Prix",
+    "Circuit": {
+      "circuitId": "vegas",
+      "circuitName": "Las Vegas Strip Street Circuit",
+      "Location": {
+        "lat": "36.1147",
+        "long": "-115.173",
+        "locality": "Las Vegas",
+        "country": "USA"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-11-19",
+      "time": "00:30:00Z"
+    },
+    "SecondPractice": {
+      "date": "2027-11-19",
+      "time": "04:00:00Z"
+    },
+    "ThirdPractice": {
+      "date": "2027-11-20",
+      "time": "00:30:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-11-20",
+      "time": "04:00:00Z"
+    },
+    "date": "2027-11-21",
+    "time": "04:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "23",
+    "meetingKey": 1332,
+    "circuitKey": 150,
+    "raceName": "Qatar Grand Prix",
+    "Circuit": {
+      "circuitId": "losail",
+      "circuitName": "Lusail International Circuit",
+      "Location": {
+        "lat": "25.49",
+        "long": "51.4542",
+        "locality": "Lusail",
+        "country": "Qatar"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-12-03",
+      "time": "13:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-12-03",
+      "time": "17:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-12-04",
+      "time": "14:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-12-04",
+      "time": "18:00:00Z"
+    },
+    "date": "2027-12-05",
+    "time": "16:00:00Z"
+  },
+  {
+    "season": "2027",
+    "round": "24",
+    "meetingKey": 1333,
+    "circuitKey": 70,
+    "raceName": "Abu Dhabi Grand Prix",
+    "Circuit": {
+      "circuitId": "yas_marina",
+      "circuitName": "Yas Marina Circuit",
+      "Location": {
+        "lat": "24.4672",
+        "long": "54.6031",
+        "locality": "Abu Dhabi",
+        "country": "UAE"
+      }
+    },
+    "FirstPractice": {
+      "date": "2027-12-10",
+      "time": "09:30:00Z"
+    },
+    "SprintQualifying": {
+      "date": "2027-12-10",
+      "time": "13:30:00Z"
+    },
+    "Sprint": {
+      "date": "2027-12-11",
+      "time": "10:00:00Z"
+    },
+    "Qualifying": {
+      "date": "2027-12-11",
+      "time": "14:00:00Z"
+    },
+    "date": "2027-12-12",
+    "time": "13:00:00Z"
+  }
+]

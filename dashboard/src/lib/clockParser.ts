@@ -2,7 +2,7 @@
 // Evita el bug de Moment.js que interpreta "MM:SS" como "HH:MM" (348 min en lugar de 5m 48s)
 // y procesa formatos "MM:SS:cc" de Qualy (ej: "05:29:14" -> 5m 29s en lugar de 5 horas 29 minutos)
 
-import calendar2026 from "@/data/calendar2026.json";
+import { getActiveCalendarSync } from "@/lib/seasonCalendar";
 
 export function normalizeGmtOffset(gmtOffset?: string): string | null {
 	if (!gmtOffset) return null;
@@ -102,7 +102,7 @@ export function getScheduledSessionStartMs(session?: any): number | null {
 	if (session?.Name) {
 		const sName = session.Name.toLowerCase();
 		const now = Date.now();
-		const races = calendar2026 as any[];
+		const races = getActiveCalendarSync() as any[];
 		const race = races.find((r: any) => {
 			if (session.Meeting?.Name && r.raceName?.toLowerCase().includes(session.Meeting.Name.toLowerCase())) return true;
 			if (session.Meeting?.Country?.Name && r.Circuit?.Location?.country?.toLowerCase() === session.Meeting.Country.Name.toLowerCase()) return true;

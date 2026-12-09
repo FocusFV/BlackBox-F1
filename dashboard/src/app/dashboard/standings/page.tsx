@@ -1,17 +1,7 @@
 "use client";
 import { utc } from "moment";
 
-function formatUpcomingRaceDate(round: string | number, rawDate: string): string {
-	const r = String(round);
-	if (r === "21" || rawDate === "2026-11-21" || rawDate === "2026-11-22") {
-		return "SÁB 21 NOV";
-	}
-	if (r === "22" || rawDate === "2026-11-29") {
-		return "DOM 29 NOV";
-	}
-	if (r === "23" || rawDate === "2026-12-06") {
-		return "DOM 06 DIC";
-	}
+function formatUpcomingRaceDate(_round: string | number, rawDate: string): string {
 	try {
 		const m = utc(rawDate);
 		return m.isValid() ? m.format("DD · MMM").toUpperCase() : rawDate;
@@ -28,7 +18,11 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { isFavoriteDriver } from "@/lib/favoriteDriver";
 import { motion, AnimatePresence } from "motion/react";
 import clsx from "clsx";
-import calendar2026 from "@/data/calendar2026.json";
+import { ACTIVE_SEASON, getCalendarForSeasonSync } from "@/lib/seasonCalendar";
+import {
+	DEFAULT_2027_DRIVERS_STANDINGS,
+	DEFAULT_2027_TEAMS_STANDINGS,
+} from "@/data/seasonRoster";
 import { translateGpName } from "@/lib/f1Translations";
 import {
 	Trophy,
@@ -379,26 +373,26 @@ const constructorColorMap: { [key: string]: string } = {
 	lotus: "#004225", sauber: "#002b49", "alfa romeo": "#8b0000"
 };
 
-// 🏁 Pilotos oficiales reales de la temporada 2026 (datos oficiales de la FIA)
+// 🏁 Pilotos oficiales finales de la temporada 2026 (23 rondas completas · respaldo offline)
 const DEFAULT_2026_DRIVERS = [
-	{ position: "1", points: "390", Driver: { driverId: "antonelli", code: "ANT", givenName: "Andrea Kimi", familyName: "Antonelli", nationality: "Italian" }, Constructors: [{ name: "Mercedes" }] },
-	{ position: "2", points: "279", Driver: { driverId: "max_verstappen", code: "VER", givenName: "Max", familyName: "Verstappen", nationality: "Dutch" }, Constructors: [{ name: "Red Bull" }] },
-	{ position: "3", points: "262", Driver: { driverId: "russell", code: "RUS", givenName: "George", familyName: "Russell", nationality: "British" }, Constructors: [{ name: "Mercedes" }] },
-	{ position: "4", points: "261", Driver: { driverId: "hamilton", code: "HAM", givenName: "Lewis", familyName: "Hamilton", nationality: "British" }, Constructors: [{ name: "Ferrari" }] },
-	{ position: "5", points: "249", Driver: { driverId: "leclerc", code: "LEC", givenName: "Charles", familyName: "Leclerc", nationality: "Monegasque" }, Constructors: [{ name: "Ferrari" }] },
-	{ position: "6", points: "246", Driver: { driverId: "norris", code: "NOR", givenName: "Lando", familyName: "Norris", nationality: "British" }, Constructors: [{ name: "McLaren" }] },
-	{ position: "7", points: "152", Driver: { driverId: "piastri", code: "PIA", givenName: "Oscar", familyName: "Piastri", nationality: "Australian" }, Constructors: [{ name: "McLaren" }] },
-	{ position: "8", points: "122", Driver: { driverId: "hadjar", code: "HAD", givenName: "Isack", familyName: "Hadjar", nationality: "French" }, Constructors: [{ name: "Red Bull" }] },
-	{ position: "9", points: "89", Driver: { driverId: "lawson", code: "LAW", givenName: "Liam", familyName: "Lawson", nationality: "New Zealander" }, Constructors: [{ name: "RB F1 Team" }] },
-	{ position: "10", points: "42", Driver: { driverId: "gasly", code: "GAS", givenName: "Pierre", familyName: "Gasly", nationality: "French" }, Constructors: [{ name: "Alpine F1 Team" }] },
+	{ position: "1", points: "442", Driver: { driverId: "antonelli", code: "ANT", givenName: "Andrea Kimi", familyName: "Antonelli", nationality: "Italian" }, Constructors: [{ name: "Mercedes" }] },
+	{ position: "2", points: "341", Driver: { driverId: "max_verstappen", code: "VER", givenName: "Max", familyName: "Verstappen", nationality: "Dutch" }, Constructors: [{ name: "Red Bull" }] },
+	{ position: "3", points: "294", Driver: { driverId: "russell", code: "RUS", givenName: "George", familyName: "Russell", nationality: "British" }, Constructors: [{ name: "Mercedes" }] },
+	{ position: "4", points: "284", Driver: { driverId: "norris", code: "NOR", givenName: "Lando", familyName: "Norris", nationality: "British" }, Constructors: [{ name: "McLaren" }] },
+	{ position: "5", points: "283", Driver: { driverId: "hamilton", code: "HAM", givenName: "Lewis", familyName: "Hamilton", nationality: "British" }, Constructors: [{ name: "Ferrari" }] },
+	{ position: "6", points: "262", Driver: { driverId: "leclerc", code: "LEC", givenName: "Charles", familyName: "Leclerc", nationality: "Monegasque" }, Constructors: [{ name: "Ferrari" }] },
+	{ position: "7", points: "200", Driver: { driverId: "piastri", code: "PIA", givenName: "Oscar", familyName: "Piastri", nationality: "Australian" }, Constructors: [{ name: "McLaren" }] },
+	{ position: "8", points: "130", Driver: { driverId: "hadjar", code: "HAD", givenName: "Isack", familyName: "Hadjar", nationality: "French" }, Constructors: [{ name: "Red Bull" }] },
+	{ position: "9", points: "91", Driver: { driverId: "lawson", code: "LAW", givenName: "Liam", familyName: "Lawson", nationality: "New Zealander" }, Constructors: [{ name: "RB F1 Team" }] },
+	{ position: "10", points: "54", Driver: { driverId: "gasly", code: "GAS", givenName: "Pierre", familyName: "Gasly", nationality: "French" }, Constructors: [{ name: "Alpine F1 Team" }] },
 	{ position: "11", points: "38", Driver: { driverId: "arvid_lindblad", code: "LIN", givenName: "Arvid", familyName: "Lindblad", nationality: "British" }, Constructors: [{ name: "RB F1 Team" }] },
-	{ position: "12", points: "27", Driver: { driverId: "colapinto", code: "COL", givenName: "Franco", familyName: "Colapinto", nationality: "Argentine" }, Constructors: [{ name: "Alpine F1 Team" }] },
-	{ position: "13", points: "23", Driver: { driverId: "bearman", code: "BEA", givenName: "Oliver", familyName: "Bearman", nationality: "British" }, Constructors: [{ name: "Haas F1 Team" }] },
-	{ position: "14", points: "14", Driver: { driverId: "bortoleto", code: "BOR", givenName: "Gabriel", familyName: "Bortoleto", nationality: "Brazilian" }, Constructors: [{ name: "Audi" }] },
+	{ position: "12", points: "35", Driver: { driverId: "colapinto", code: "COL", givenName: "Franco", familyName: "Colapinto", nationality: "Argentine" }, Constructors: [{ name: "Alpine F1 Team" }] },
+	{ position: "13", points: "24", Driver: { driverId: "bearman", code: "BEA", givenName: "Oliver", familyName: "Bearman", nationality: "British" }, Constructors: [{ name: "Haas F1 Team" }] },
+	{ position: "14", points: "15", Driver: { driverId: "bortoleto", code: "BOR", givenName: "Gabriel", familyName: "Bortoleto", nationality: "Brazilian" }, Constructors: [{ name: "Audi" }] },
 	{ position: "15", points: "14", Driver: { driverId: "hulkenberg", code: "HUL", givenName: "Nico", familyName: "Hülkenberg", nationality: "German" }, Constructors: [{ name: "Audi" }] },
-	{ position: "16", points: "7", Driver: { driverId: "ocon", code: "OCO", givenName: "Esteban", familyName: "Ocon", nationality: "French" }, Constructors: [{ name: "Haas F1 Team" }] },
-	{ position: "17", points: "7", Driver: { driverId: "alonso", code: "ALO", givenName: "Fernando", familyName: "Alonso", nationality: "Spanish" }, Constructors: [{ name: "Aston Martin" }] },
-	{ position: "18", points: "7", Driver: { driverId: "sainz", code: "SAI", givenName: "Carlos", familyName: "Sainz", nationality: "Spanish" }, Constructors: [{ name: "Williams" }] },
+	{ position: "16", points: "11", Driver: { driverId: "sainz", code: "SAI", givenName: "Carlos", familyName: "Sainz", nationality: "Spanish" }, Constructors: [{ name: "Williams" }] },
+	{ position: "17", points: "7", Driver: { driverId: "ocon", code: "OCO", givenName: "Esteban", familyName: "Ocon", nationality: "French" }, Constructors: [{ name: "Haas F1 Team" }] },
+	{ position: "18", points: "7", Driver: { driverId: "alonso", code: "ALO", givenName: "Fernando", familyName: "Alonso", nationality: "Spanish" }, Constructors: [{ name: "Aston Martin" }] },
 	{ position: "19", points: "5", Driver: { driverId: "albon", code: "ALB", givenName: "Alexander", familyName: "Albon", nationality: "Thai" }, Constructors: [{ name: "Williams" }] },
 	{ position: "20", points: "1", Driver: { driverId: "tsunoda", code: "TSU", givenName: "Yuki", familyName: "Tsunoda", nationality: "Japanese" }, Constructors: [{ name: "RB F1 Team" }] },
 	{ position: "21", points: "1", Driver: { driverId: "ryo_hirakawa", code: "HIR", givenName: "Ryo", familyName: "Hirakawa", nationality: "Japanese" }, Constructors: [{ name: "Haas F1 Team" }] },
@@ -422,17 +416,17 @@ const DEFAULT_2025_TEAMS = [
 	{ position: "10", points: "22", Constructor: { constructorId: "alpine", name: "Alpine F1 Team" } },
 ];
 
-// 🛠️ Escuderías oficiales reales de la temporada 2026
+// 🛠️ Escuderías oficiales finales de la temporada 2026 (23 rondas completas)
 const DEFAULT_2026_TEAMS = [
-	{ position: "1", points: "652", Constructor: { constructorId: "mercedes", name: "Mercedes" } },
-	{ position: "2", points: "510", Constructor: { constructorId: "ferrari", name: "Ferrari" } },
-	{ position: "3", points: "415", Constructor: { constructorId: "red_bull", name: "Red Bull" } },
-	{ position: "4", points: "398", Constructor: { constructorId: "mclaren", name: "McLaren" } },
-	{ position: "5", points: "114", Constructor: { constructorId: "rb", name: "RB F1 Team" } },
-	{ position: "6", points: "69", Constructor: { constructorId: "alpine", name: "Alpine F1 Team" } },
-	{ position: "7", points: "31", Constructor: { constructorId: "haas", name: "Haas F1 Team" } },
-	{ position: "8", points: "28", Constructor: { constructorId: "audi", name: "Audi" } },
-	{ position: "9", points: "12", Constructor: { constructorId: "williams", name: "Williams" } },
+	{ position: "1", points: "736", Constructor: { constructorId: "mercedes", name: "Mercedes" } },
+	{ position: "2", points: "545", Constructor: { constructorId: "ferrari", name: "Ferrari" } },
+	{ position: "3", points: "485", Constructor: { constructorId: "red_bull", name: "Red Bull" } },
+	{ position: "4", points: "484", Constructor: { constructorId: "mclaren", name: "McLaren" } },
+	{ position: "5", points: "116", Constructor: { constructorId: "rb", name: "RB F1 Team" } },
+	{ position: "6", points: "89", Constructor: { constructorId: "alpine", name: "Alpine F1 Team" } },
+	{ position: "7", points: "32", Constructor: { constructorId: "haas", name: "Haas F1 Team" } },
+	{ position: "8", points: "29", Constructor: { constructorId: "audi", name: "Audi" } },
+	{ position: "9", points: "16", Constructor: { constructorId: "williams", name: "Williams" } },
 	{ position: "10", points: "7", Constructor: { constructorId: "aston_martin", name: "Aston Martin" } },
 	{ position: "11", points: "0", Constructor: { constructorId: "cadillac", name: "Cadillac F1 Team" } },
 ];
@@ -553,11 +547,15 @@ const TeamLogo = ({ teamName, className = "w-5 h-5" }: { teamName: string; class
 
 export default function Standings() {
 	const { t, language } = useTranslation();
-	const [year, setYear] = useState(2026);
+	const [year, setYear] = useState(ACTIVE_SEASON);
 	const favoriteDrivers = useSettingsStore((state) => state.favoriteDrivers);
 
-	const [extDrivers, setExtDrivers] = useState<any[]>(DEFAULT_2026_DRIVERS);
-	const [extTeams, setExtTeams] = useState<any[]>(DEFAULT_2026_TEAMS);
+	const [extDrivers, setExtDrivers] = useState<any[]>(
+		ACTIVE_SEASON >= 2027 ? DEFAULT_2027_DRIVERS_STANDINGS : DEFAULT_2026_DRIVERS
+	);
+	const [extTeams, setExtTeams] = useState<any[]>(
+		ACTIVE_SEASON >= 2027 ? DEFAULT_2027_TEAMS_STANDINGS : DEFAULT_2026_TEAMS
+	);
 	const [loadingBackup, setLoadingBackup] = useState(false);
 
 	// Modales interactivos
@@ -569,23 +567,23 @@ export default function Standings() {
 	const [constructorSeasonResults, setConstructorSeasonResults] = useState<any[]>([]);
 	const [loadingConstructorModal, setLoadingConstructorModal] = useState(false);
 
-	// 📜 Selector histórico desde 1950 (origen de la F1) hasta 2026
+	// 📜 Selector histórico desde 1950 (origen de la F1) hasta la temporada activa
 	const availableYears = useMemo(() => {
-		return Array.from({ length: 2026 - 1950 + 1 }, (_, i) => 2026 - i);
+		return Array.from({ length: ACTIVE_SEASON - 1950 + 1 }, (_, i) => ACTIVE_SEASON - i);
 	}, []);
 
-	// Fetch oficial de la temporada (funciona para 2026 y todos los años históricos)
+	// Fetch oficial de la temporada (funciona en vivo para 2027, 2026 y todos los años históricos)
 	useEffect(() => {
 		let isMounted = true;
 		const fetchStandings = async () => {
-			if (year === 2026) {
+			setLoadingBackup(true);
+			if (year >= 2027) {
+				setExtDrivers(DEFAULT_2027_DRIVERS_STANDINGS);
+				setExtTeams(DEFAULT_2027_TEAMS_STANDINGS);
+			} else if (year === 2026) {
 				setExtDrivers(DEFAULT_2026_DRIVERS);
 				setExtTeams(DEFAULT_2026_TEAMS);
-				setLoadingBackup(false);
-				return;
-			}
-			setLoadingBackup(true);
-			if (year === 2025) {
+			} else if (year === 2025) {
 				setExtTeams(DEFAULT_2025_TEAMS);
 			} else {
 				setExtTeams([]);
@@ -682,12 +680,6 @@ export default function Standings() {
 		let isMounted = true;
 		async function fetchConstructorResults() {
 			setLoadingConstructorModal(true);
-			// Para 2026, usamos la tabla oficial fidedigna con sprints y 20 carreras completas
-			if (year === 2026) {
-				setConstructorSeasonResults([]);
-				setLoadingConstructorModal(false);
-				return;
-			}
 			try {
 				const cId = selectedConstructor.constructorId || selectedConstructor.Constructor?.constructorId;
 				if (cId) {
@@ -911,11 +903,15 @@ export default function Standings() {
 		return list.sort((a, b) => b.points - a.points);
 	}, [constructorSeasonResults, extDrivers, selectedConstructor, year]);
 
-	// Carreras restantes aún no disputadas de la temporada 2026
+	// Carreras restantes aún no disputadas de la temporada activa
 	const upcoming2026Races = useMemo(() => {
-		if (year !== 2026 || driverSeasonResults.length === 0) return [];
-		const maxCompletedRound = Math.max(...driverSeasonResults.map((r: any) => parseInt(r.round, 10) || 0));
-		return calendar2026.filter((c: any) => parseInt(c.round, 10) > maxCompletedRound);
+		if (year < 2026) return [];
+		const seasonCal = getCalendarForSeasonSync(year).filter((c) => !c.isPreSeasonTesting);
+		const maxCompletedRound = driverSeasonResults.length > 0
+			? Math.max(...driverSeasonResults.map((r: any) => parseInt(r.round, 10) || 0))
+			: 0;
+		if (year === 2026 && maxCompletedRound === 0) return [];
+		return seasonCal.filter((c) => parseInt(c.round, 10) > maxCompletedRound);
 	}, [year, driverSeasonResults]);
 
 	// Bloquear scroll de fondo si hay un modal abierto
@@ -938,16 +934,17 @@ export default function Standings() {
 		};
 	}, [selectedDriver, selectedConstructor]);
 
-	// Sincronización oficial garantizada: en 2026 se utilizan siempre los datos oficiales 2026 de forma inmutable
 	const driversListSource: any[] = useMemo(() => {
-		if (year === 2026) return DEFAULT_2026_DRIVERS;
-		return extDrivers && extDrivers.length > 0 ? extDrivers : DEFAULT_2026_DRIVERS;
+		if (extDrivers && extDrivers.length > 0) return extDrivers;
+		return year >= 2027 ? DEFAULT_2027_DRIVERS_STANDINGS : DEFAULT_2026_DRIVERS;
 	}, [year, extDrivers]);
 
 	const teamsListSource: any[] = useMemo(() => {
+		if (extTeams && extTeams.length > 0) return extTeams;
+		if (year >= 2027) return DEFAULT_2027_TEAMS_STANDINGS;
 		if (year === 2026) return DEFAULT_2026_TEAMS;
-		if (year === 2025 && (!extTeams || extTeams.length === 0)) return DEFAULT_2025_TEAMS;
-		return extTeams && extTeams.length > 0 ? extTeams : (year === 2025 ? DEFAULT_2025_TEAMS : []);
+		if (year === 2025) return DEFAULT_2025_TEAMS;
+		return [];
 	}, [year, extTeams]);
 
 	const showDriversSkeleton = loadingBackup && (!driversListSource || driversListSource.length === 0);
@@ -1014,7 +1011,7 @@ export default function Standings() {
 								: (driverToTeamNameMap[driverCode] || "F1 Team");
 
 							const badgeColor = driverTeamColorMap[driverCode] || { bg: "#3f3f46", text: "#ffffff" };
-							const isFav = year === 2026 && isFavoriteDriver(driverCode, favoriteDrivers);
+							const isFav = year >= 2026 && isFavoriteDriver(driverCode, favoriteDrivers);
 
 							const posNum = parseInt(driver.position, 10);
 							const isP1 = posNum === 1;
@@ -1463,7 +1460,13 @@ export default function Standings() {
 												<div className="mt-4 pt-3 border-t border-zinc-800/80">
 													<p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
 														<Calendar className="w-3 h-3 text-amber-500" />
-														<span>{t("standings_page.upcoming_2026_races", "Próximas carreras de la temporada 2026 (Aún no disputadas)")}</span>
+														<span>
+															{language === "en"
+																? `Upcoming ${year} Season Races`
+																: language === "pt"
+																? `Próximas corridas da temporada ${year}`
+																: `Próximas carreras de la temporada ${year}`}
+														</span>
 													</p>
 													<div className="flex flex-col gap-1.5 opacity-65">
 														{upcoming2026Races.map((ur: any, idx: number) => (

@@ -1,4 +1,5 @@
 // src/lib/teamcolors.ts
+import { DRIVER_COLORS_2027 } from "@/data/seasonRoster";
 
 export const TEAM_COLORS: Record<string, string> = {
 	mercedes: "#00D2BE",
@@ -24,57 +25,9 @@ export const TEAM_COLORS: Record<string, string> = {
 	kick_sauber: "#52E252",
 };
 
-// 🏎️ Mapeo oficial 2026 por sigla de piloto (TLA)
-export const DRIVER_COLORS_2026: Record<string, string> = {
-	// Alpine F1 Team (BWT Rosa)
-	COL: "#FF00FF",
-	GAS: "#FF00FF",
-	DOO: "#FF00FF",
-
-	// Ferrari
-	LEC: "#E10600",
-	HAM: "#E10600",
-
-	// McLaren
-	NOR: "#FF8700",
-	PIA: "#FF8700",
-
-	// Red Bull Racing
-	VER: "#3671C6",
-	HAD: "#3671C6",
-	VES: "#3671C6",
-
-	// Mercedes
-	RUS: "#00D2BE",
-	ANT: "#00D2BE",
-
-	// Aston Martin
-	ALO: "#006F62",
-	STR: "#006F62",
-
-	// Williams Racing
-	ALB: "#005AFF",
-	SAI: "#005AFF",
-
-	// Racing Bulls
-	LAW: "#4B77FF",
-	TSU: "#4B77FF",
-	LIN: "#4B77FF",
-	IWA: "#4B77FF",
-
-	// Haas
-	OCO: "#B6BABD",
-	BEA: "#B6BABD",
-	MAG: "#B6BABD",
-
-	// Audi / Sauber
-	HUL: "#C0C0C0",
-	BOR: "#C0C0C0",
-
-	// Cadillac F1 Team
-	PER: "#94A3B8",
-	BOT: "#94A3B8",
-};
+// Mapeo oficial de la temporada activa por sigla de piloto (TLA)
+export const DRIVER_COLORS_ACTIVE = DRIVER_COLORS_2027;
+export const DRIVER_COLORS_2026 = DRIVER_COLORS_2027;
 
 // Normalizar por nombre de escudería
 export const getTeamColor = (teamName: string): string => {
@@ -82,10 +35,10 @@ export const getTeamColor = (teamName: string): string => {
 	return TEAM_COLORS[formattedName] || "#A1A1AA";
 };
 
-// 🌟 Resuelve el color prioritario de cada piloto
+// 🌟 Resuelve el color prioritario de cada piloto (prioriza color de equipo/live si existe)
 export const resolveDriverColor = (tla?: string, teamName?: string, rawTeamColour?: string): string => {
-	if (tla && DRIVER_COLORS_2026[tla.toUpperCase()]) {
-		return DRIVER_COLORS_2026[tla.toUpperCase()];
+	if (tla && DRIVER_COLORS_ACTIVE[tla.toUpperCase()]) {
+		return DRIVER_COLORS_ACTIVE[tla.toUpperCase()];
 	}
 
 	if (teamName) {

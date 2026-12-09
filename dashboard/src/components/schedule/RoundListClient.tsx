@@ -9,34 +9,41 @@ import { utc } from "moment";
 import Round from "@/components/schedule/Round";
 import type { Round as RoundType } from "@/types/schedule.type";
 import { useTranslation } from "@/hooks/useTranslation";
+import { ACTIVE_SEASON } from "@/lib/seasonCalendar";
 
 type Props = {
 	schedule: RoundType[];
 	nextName?: string;
+	season?: number;
 };
 
-export default function RoundListClient({ schedule, nextName }: Props) {
+function isRoundFinished(round: RoundType): boolean {
+	const raceSession = round.sessions?.find((s) => s.kind.toLowerCase() === "race");
+	const lastSession = round.sessions?.[round.sessions.length - 1];
+	const endTime = raceSession
+		? utc(raceSession.end)
+		: lastSession
+		? utc(lastSession.end)
+		: utc(round.end).endOf("day");
+	return round.over || endTime.isBefore(utc());
+}
+
+export default function RoundListClient({ schedule, nextName, season = ACTIVE_SEASON }: Props) {
 	const { t, language } = useTranslation();
 	const [filtro, setFiltro] = useState<"proximas" | "completadas">("proximas");
 
-	const completedCount = schedule.filter((round) => {
-		const raceSession = round.sessions?.find((s) => s.kind.toLowerCase() === "race");
-		const endTime = raceSession ? utc(raceSession.end) : utc(round.end).endOf("day");
-		return round.over || endTime.isBefore(utc());
-	}).length;
+	const championshipRounds = schedule.filter((r) => !r.isPreSeasonTesting);
+	const hasPreSeasonTesting = schedule.some((r) => r.isPreSeasonTesting);
+
+	const completedCount = schedule.filter(isRoundFinished).length;
 	const pendingCount = schedule.length - completedCount;
 
-	const rondasFiltradas = schedule.filter((round) => {
-		const nameClean = round.name ? round.name.toLowerCase() : "";
-		if (nameClean.includes("testing") || nameClean.includes("pre-season")) {
-			return false;
-		}
+	const completedGpCount = championshipRounds.filter(isRoundFinished).length;
+	const pendingGpCount = championshipRounds.length - completedGpCount;
 
-		const raceSession = round.sessions?.find((s) => s.kind.toLowerCase() === "race");
-		const endTime = raceSession ? utc(raceSession.end) : utc(round.end).endOf("day");
-		
-		const isRoundOver = round.over || endTime.isBefore(utc());
-		return filtro === "completadas" ? isRoundOver : !isRoundOver;
+	const rondasFiltradas = schedule.filter((round) => {
+		const isOver = isRoundFinished(round);
+		return filtro === "completadas" ? isOver : !isOver;
 	});
 
 	return (
@@ -54,7 +61,7 @@ export default function RoundListClient({ schedule, nextName }: Props) {
 						<Timer className="w-3.5 h-3.5" />
 						{t("schedule_page.tab_upcoming", "Próximas")} ({pendingCount})
 						{filtro === "proximas" && (
-							<motion.div 
+							<motion.div
 								layoutId="activeScheduleTab"
 								className="absolute inset-0 bg-gradient-to-r from-amber-500/15 to-transparent border border-amber-500/30 rounded-lg -z-10"
 								transition={{ type: "spring", stiffness: 380, damping: 30 }}
@@ -72,7 +79,7 @@ export default function RoundListClient({ schedule, nextName }: Props) {
 						<CheckCircle2 className="w-3.5 h-3.5" />
 						{t("schedule_page.tab_completed", "Completadas")} ({completedCount})
 						{filtro === "completadas" && (
-							<motion.div 
+							<motion.div
 								layoutId="activeScheduleTab"
 								className="absolute inset-0 bg-gradient-to-r from-amber-500/15 to-transparent border border-amber-500/30 rounded-lg -z-10"
 								transition={{ type: "spring", stiffness: 380, damping: 30 }}
@@ -83,11 +90,20 @@ export default function RoundListClient({ schedule, nextName }: Props) {
 
 				<div className="text-xs text-zinc-400 font-bold uppercase tracking-wider">
 					{language === "en" ? (
-						<>2026 Season · <span className="text-amber-400">{schedule.length} Grands Prix</span> ({completedCount} completed · {pendingCount} to go)</>
+						<>
+							{season} Season · <span className="text-amber-400">{championshipRounds.length} Grands Prix</span>
+							{hasPreSeasonTesting ? " + Pre-Season Testing" : ""} ({completedGpCount} completed · {pendingGpCount} to go)
+						</>
 					) : language === "pt" ? (
-						<>Temporada 2026 · <span className="text-amber-400">{schedule.length} Grandes Prêmios</span> ({completedCount} concluídos · {pendingCount} a disputar)</>
+						<>
+							Temporada {season} · <span className="text-amber-400">{championshipRounds.length} Grandes Prêmios</span>
+							{hasPreSeasonTesting ? " + Testes Pré-Temporada" : ""} ({completedGpCount} concluídos · {pendingGpCount} a disputar)
+						</>
 					) : (
-						<>Temporada 2026 · <span className="text-amber-400">{schedule.length} Grandes Premios</span> ({completedCount} completados · {pendingCount} por disputar)</>
+						<>
+							Temporada {season} · <span className="text-amber-400">{championshipRounds.length} Grandes Premios</span>
+							{hasPreSeasonTesting ? " + Tests Pretemporada" : ""} ({completedGpCount} completados · {pendingGpCount} por disputar)
+						</>
 					)}
 				</div>
 			</div>
@@ -97,14 +113,13 @@ export default function RoundListClient({ schedule, nextName }: Props) {
 				<AnimatePresence mode="popLayout">
 					{rondasFiltradas.map((round, roundI) => (
 						<motion.div
-							key={`${round.name || 'round'}-${round.start || roundI}-${roundI}`}
+							key={`${round.name || "round"}-${round.start || roundI}-${roundI}`}
 							layout
 							initial={{ opacity: 0, scale: 0.97, y: 12 }}
 							animate={{ opacity: 1, scale: 1, y: 0 }}
 							exit={{ opacity: 0, scale: 0.97, y: -12 }}
 							transition={{ duration: 0.22, ease: "easeInOut" }}
 						>
-							{/* 🛠️ BLINDAJE: Le pasamos hideBadge={true} para apagar la etiqueta repetida abajo */}
 							<Round nextName={nextName} round={round} hideBadge={true} />
 						</motion.div>
 					))}

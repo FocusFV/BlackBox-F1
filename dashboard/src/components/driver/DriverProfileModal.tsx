@@ -12,13 +12,10 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useDriverModalStore } from "@/stores/useDriverModalStore";
 import { useHeadToHeadStore } from "@/stores/useHeadToHeadStore";
 import { translateGpName } from "@/lib/f1Translations";
-import calendar2026 from "@/data/calendar2026.json";
+import { ACTIVE_SEASON, getActiveCalendarSync } from "@/lib/seasonCalendar";
+import { DRIVER_CODE_TO_NUM_2027, ROSTER_2027 } from "@/data/seasonRoster";
 
-function formatUpcomingRaceDate(round: string | number, rawDate: string): string {
-	const r = String(round);
-	if (r === "21" || rawDate === "2026-11-21" || rawDate === "2026-11-22") return "SÁB 21 NOV";
-	if (r === "22" || rawDate === "2026-11-29") return "DOM 29 NOV";
-	if (r === "23" || rawDate === "2026-12-06") return "DOM 06 DIC";
+function formatUpcomingRaceDate(_round: string | number, rawDate: string): string {
 	try {
 		const m = utc(rawDate);
 		return m.isValid() ? m.format("DD · MMM").toUpperCase() : rawDate;
@@ -27,42 +24,14 @@ function formatUpcomingRaceDate(round: string | number, rawDate: string): string
 	}
 }
 
-const DRIVER_STANDINGS_2026: Record<string, { pos: string; points: string; countryCode: string; team: string; name: string }> = {
-	ANT: { pos: "1", points: "390", countryCode: "it", team: "Mercedes", name: "Andrea Kimi Antonelli" },
-	VER: { pos: "2", points: "279", countryCode: "nl", team: "Red Bull Racing", name: "Max Verstappen" },
-	RUS: { pos: "3", points: "262", countryCode: "gb", team: "Mercedes", name: "George Russell" },
-	HAM: { pos: "4", points: "261", countryCode: "gb", team: "Ferrari", name: "Lewis Hamilton" },
-	LEC: { pos: "5", points: "249", countryCode: "mc", team: "Ferrari", name: "Charles Leclerc" },
-	NOR: { pos: "6", points: "246", countryCode: "gb", team: "McLaren", name: "Lando Norris" },
-	PIA: { pos: "7", points: "152", countryCode: "au", team: "McLaren", name: "Oscar Piastri" },
-	HAD: { pos: "8", points: "122", countryCode: "fr", team: "Red Bull Racing", name: "Isack Hadjar" },
-	LAW: { pos: "9", points: "89", countryCode: "nz", team: "RB F1 Team", name: "Liam Lawson" },
-	GAS: { pos: "10", points: "42", countryCode: "fr", team: "Alpine F1 Team", name: "Pierre Gasly" },
-	LIN: { pos: "11", points: "38", countryCode: "gb", team: "RB F1 Team", name: "Arvid Lindblad" },
-	COL: { pos: "12", points: "27", countryCode: "ar", team: "Alpine F1 Team", name: "Franco Colapinto" },
-	BEA: { pos: "13", points: "23", countryCode: "gb", team: "Haas F1 Team", name: "Oliver Bearman" },
-	BOR: { pos: "14", points: "14", countryCode: "br", team: "Audi F1 Team", name: "Gabriel Bortoleto" },
-	HUL: { pos: "15", points: "14", countryCode: "de", team: "Audi F1 Team", name: "Nico Hülkenberg" },
-	OCO: { pos: "16", points: "7", countryCode: "fr", team: "Haas F1 Team", name: "Esteban Ocon" },
-	ALO: { pos: "17", points: "7", countryCode: "es", team: "Aston Martin", name: "Fernando Alonso" },
-	SAI: { pos: "18", points: "7", countryCode: "es", team: "Williams", name: "Carlos Sainz" },
-	ALB: { pos: "19", points: "5", countryCode: "th", team: "Williams", name: "Alexander Albon" },
-	TSU: { pos: "20", points: "1", countryCode: "jp", team: "RB F1 Team", name: "Yuki Tsunoda" },
-	HIR: { pos: "21", points: "1", countryCode: "jp", team: "Haas F1 Team", name: "Ryo Hirakawa" },
-	STR: { pos: "22", points: "0", countryCode: "ca", team: "Aston Martin", name: "Lance Stroll" },
-	BOT: { pos: "23", points: "0", countryCode: "fi", team: "Cadillac F1 Team", name: "Valtteri Bottas" },
-	PER: { pos: "24", points: "0", countryCode: "mx", team: "Cadillac F1 Team", name: "Sergio Pérez" },
-	CAM: { pos: "25", points: "0", countryCode: "br", team: "Haas F1 Team", name: "Rafael Camara" },
-	DOO: { pos: "21", points: "0", countryCode: "au", team: "Alpine F1 Team", name: "Jack Doohan" },
-};
+const DRIVER_STANDINGS_2026: Record<string, { pos: string; points: string; countryCode: string; team: string; name: string }> = Object.fromEntries(
+	ROSTER_2027.map((d, i) => [
+		d.code,
+		{ pos: String(i + 1), points: "0", countryCode: d.countryCode, team: d.teamName, name: d.fullName },
+	])
+);
 
-const DRIVER_CODE_TO_RACING_NUM: Record<string, string> = {
-	NOR: "1", VER: "3", BOR: "5", HAD: "6", GAS: "10",
-	PER: "11", ANT: "12", ALO: "14", LEC: "16", STR: "18",
-	TSU: "22", ALB: "23", HUL: "27", HIR: "29", LAW: "30",
-	OCO: "31", LIN: "41", COL: "43", HAM: "44", CAM: "51",
-	SAI: "55", RUS: "63", BOT: "77", PIA: "81", BEA: "87",
-};
+const DRIVER_CODE_TO_RACING_NUM: Record<string, string> = DRIVER_CODE_TO_NUM_2027;
 
 // 🗺️ Mapeo estricto del código TLA hacia el ID oficial de la API de Ergast/Jolpica
 const DRIVER_CODE_TO_ERGAST_ID: Record<string, string> = {
@@ -260,7 +229,7 @@ export default function DriverProfileModal() {
 			try {
 				const dId = DRIVER_CODE_TO_ERGAST_ID[driverCode] || driverId || driverCode.toLowerCase();
 				if (dId) {
-					const res = await fetch(`https://api.jolpi.ca/ergast/f1/2026/drivers/${dId}/results.json?limit=100`);
+					const res = await fetch(`https://api.jolpi.ca/ergast/f1/${ACTIVE_SEASON}/drivers/${dId}/results.json?limit=100`);
 					if (res.ok) {
 						const data = await res.json();
 						const races = data?.MRData?.RaceTable?.Races || [];
@@ -295,7 +264,7 @@ export default function DriverProfileModal() {
 		return acc + (!isNaN(p) ? p : 0);
 	}, 0);
 
-	const fallbackStats = DRIVER_2026_STATS[driverCode] || { wins: 0, podiums: 0, gpPoints: 0, sprintPoints: 0 };
+	const fallbackStats = { wins: 0, podiums: 0, gpPoints: 0, sprintPoints: 0 };
 	const wins = seasonResults.length > 0
 		? seasonResults.filter((r) => r.Results?.[0]?.position === "1").length
 		: fallbackStats.wins;
@@ -311,8 +280,13 @@ export default function DriverProfileModal() {
 
 	const totalRaces = seasonResults.length > 0 ? seasonResults.length : 20;
 
-	// Carreras restantes por disputar de la temporada 2026
-	const upcoming = (calendar2026 as any[]).filter((c: any) => parseInt(c.round, 10) > 20);
+	// Carreras restantes por disputar de la temporada activa
+	const maxCompletedRound = seasonResults.length > 0
+		? Math.max(...seasonResults.map((r: any) => parseInt(r.round, 10) || 0))
+		: 0;
+	const upcoming = getActiveCalendarSync().filter(
+		(c) => !c.isPreSeasonTesting && parseInt(c.round, 10) > maxCompletedRound
+	);
 
 	// 🧠 Cálculos Inteligentes y Contextuales según de dónde viene el click
 	const isGridSession = driver?.sessionType === "grid";
@@ -525,7 +499,7 @@ export default function DriverProfileModal() {
 								/>
 							)}
 							<span className="text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded uppercase w-fit bg-zinc-900 border border-zinc-800 text-amber-400">
-								#{racingNumber || "DRV"} · {standingPos ? `P${standingPos} Mundial` : "2026"}
+								#{racingNumber || "DRV"} · {standingPos ? `P${standingPos} Mundial` : String(ACTIVE_SEASON)}
 							</span>
 						</div>
 
@@ -578,7 +552,7 @@ export default function DriverProfileModal() {
 						)}
 					>
 						<Trophy className="w-3.5 h-3.5 text-amber-400" />
-						<span>{t("standings_page.driver_modal_season_tab", "Trayectoria 2026")}</span>
+						<span>{language === "en" ? `Season ${ACTIVE_SEASON}` : language === "pt" ? `Temporada ${ACTIVE_SEASON}` : `Trayectoria ${ACTIVE_SEASON}`}</span>
 					</button>
 				</div>
 
@@ -763,7 +737,7 @@ export default function DriverProfileModal() {
 						{/* HISTORIAL CARRERA POR CARRERA */}
 						<div className="flex flex-col flex-1 overflow-hidden mt-2">
 							<div className="flex items-center justify-between pb-2 mb-2 border-b border-zinc-900 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-								<span>{t("standings_page.season_results_2026", "Resultados Temporada 2026")}</span>
+								<span>{language === "en" ? `${ACTIVE_SEASON} Season Results` : language === "pt" ? `Resultados Temporada ${ACTIVE_SEASON}` : `Resultados Temporada ${ACTIVE_SEASON}`}</span>
 								<span>{t("standings_page.position_and_points", "Posición & Puntos")}</span>
 							</div>
 
