@@ -217,7 +217,6 @@ const COUNTRY_TRANSLATIONS: Record<string, { es: string; en: string; pt: string 
 	malasia: { es: "Malasia", en: "Malaysia", pt: "Malásia" },
 	malásia: { es: "Malasia", en: "Malaysia", pt: "Malásia" },
 	sepang: { es: "Malasia", en: "Malaysia", pt: "Malásia" },
-	portugal: { es: "Portugal", en: "Portugal", pt: "Portugal" },
 	turkey: { es: "Turquía", en: "Turkey", pt: "Turquia" },
 	turquia: { es: "Turquía", en: "Turkey", pt: "Turquia" },
 	istanbul: { es: "Turquía", en: "Turkey", pt: "Turquia" },

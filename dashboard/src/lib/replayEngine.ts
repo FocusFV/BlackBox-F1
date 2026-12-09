@@ -699,7 +699,7 @@ class ReplayEngineController {
 			RaceControlMessages: {
 				Messages: activeRc.slice(-60).map((r) => ({
 					Utc: r.utc,
-					Lap: r.lap,
+					Lap: r.lap ?? 0,
 					Category: r.cat as any,
 					Message: r.msg,
 					Flag: (r.flag || undefined) as any,
