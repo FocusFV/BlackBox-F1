@@ -19,6 +19,7 @@ export interface AdSlotProps {
 	format: AdFormat;
 	className?: string;
 	dismissible?: boolean;
+	persistSessionKey?: string;
 }
 
 const FORMAT_CONFIG: Record<
@@ -55,9 +56,12 @@ export default function AdSlot({
 	format,
 	className = "",
 	dismissible = false,
+	persistSessionKey,
 }: AdSlotProps) {
 	const { t } = useTranslation();
 	const openSupport = useSupportModalStore((state) => state.open);
+
+	const sessionDismissKey = persistSessionKey || (dismissible ? `bb_ad_dismissed_${format}` : "");
 
 	const [isDismissed, setIsDismissed] = useState(false);
 	const [isBlocked, setIsBlocked] = useState(false);
@@ -78,7 +82,14 @@ export default function AdSlot({
 
 	useEffect(() => {
 		setIsMounted(true);
-	}, []);
+		if (dismissible && sessionDismissKey && typeof window !== "undefined") {
+			try {
+				if (sessionStorage.getItem(sessionDismissKey) === "1") {
+					setIsDismissed(true);
+				}
+			} catch {}
+		}
+	}, [dismissible, sessionDismissKey]);
 
 	useEffect(() => {
 		if (!isMounted || !isAdsEnabled) return;
@@ -151,7 +162,14 @@ export default function AdSlot({
 			{dismissible && (
 				<button
 					type="button"
-					onClick={() => setIsDismissed(true)}
+					onClick={() => {
+						setIsDismissed(true);
+						if (sessionDismissKey && typeof window !== "undefined") {
+							try {
+								sessionStorage.setItem(sessionDismissKey, "1");
+							} catch {}
+						}
+					}}
 					className="absolute top-1.5 left-2 z-20 flex h-5 w-5 items-center justify-center rounded-full bg-zinc-900/90 border border-zinc-700/80 text-zinc-400 hover:text-white hover:border-zinc-500 transition-colors shadow-sm cursor-pointer active:scale-95"
 					title={t("common.close", "Cerrar")}
 					aria-label="Cerrar anuncio"

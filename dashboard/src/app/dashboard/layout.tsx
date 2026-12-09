@@ -59,13 +59,13 @@ export default function DashboardLayout({ children }: Props) {
 		<div className="flex h-[calc(100dvh-4rem)] w-full md:pt-2 md:pr-2 md:pb-2">
 			<Sidebar key="sidebar" connected={connected} />
 
-			<div className="flex h-full w-full flex-1 flex-col md:gap-2">
+			<div className="flex h-full min-h-0 min-w-0 w-full flex-1 flex-col md:gap-2">
 				<DesktopStaticBar show={!syncing || ended} />
 				<MobileStaticBar show={!syncing || ended} connected={connected} />
 
 				<div
 					className={
-						!syncing || ended ? 'no-scrollbar w-full flex-1 overflow-auto md:rounded-lg pb-16 md:pb-0' : 'hidden'
+						!syncing || ended ? 'no-scrollbar w-full flex-1 min-h-0 overflow-auto md:rounded-lg pb-4 md:pb-0' : 'hidden'
 					}
 				>
 					<MobileDynamicBar />
@@ -75,7 +75,7 @@ export default function DashboardLayout({ children }: Props) {
 				<div
 					className={
 						syncing && !ended
-							? 'flex h-full flex-1 flex-col items-center justify-center p-4 border-zinc-800 md:rounded-lg md:border'
+							? 'flex h-full min-h-0 flex-1 flex-col items-center justify-center p-4 border-zinc-800 md:rounded-lg md:border'
 							: 'hidden'
 					}
 				>
@@ -147,16 +147,16 @@ export default function DashboardLayout({ children }: Props) {
 						</div>
 					</div>
 				</div>
-			</div>
 
-			{/* 📢 Mobile Sticky Bottom Bar (320x50) - Con botón de cierre para no molestar */}
-			<div className="fixed bottom-0 inset-x-0 z-40 flex justify-center items-center md:hidden pb-1 pointer-events-none">
-				<div className="pointer-events-auto shadow-2xl">
+				{/* 📢 Mobile Bottom Sponsor Bar (320x50) - Reservado fuera del contenedor desplazable para no tapar nunca el contenido */}
+				<div className="shrink-0 flex justify-center items-center md:hidden bg-zinc-950/95 border-t border-zinc-900/80 empty:hidden">
 					<AdSlot
 						key="mobile-sticky-ad"
 						slotId={env.NEXT_PUBLIC_AD_SLOT_MOBILE_STICKY}
 						format="mobile-banner"
 						dismissible={true}
+						persistSessionKey="bb_ad_mobile_sticky_dismissed"
+						className="my-1 shadow-2xl"
 					/>
 				</div>
 			</div>
@@ -185,7 +185,7 @@ function MobileStaticBar({ show, connected }: { show: boolean; connected: boolea
 
 	return (
 		<div 
-			className="relative z-20 flex w-full items-center justify-between overflow-hidden border-b border-zinc-800/90 p-2 md:hidden shadow-md"
+			className="relative z-20 shrink-0 flex w-full items-center justify-between overflow-hidden border-b border-zinc-800/90 p-2 md:hidden shadow-md"
 			style={{ backgroundColor: "#09090b" }}
 		>
 			<div className="flex items-center gap-2">
@@ -209,7 +209,7 @@ function DesktopStaticBar({ show }: { show: boolean }) {
 
 	return (
 		<div 
-			className="relative z-20 hidden w-full flex-row justify-between overflow-hidden rounded-xl border border-zinc-800/90 p-2.5 shadow-xl md:flex"
+			className="relative z-20 shrink-0 hidden w-full flex-row justify-between overflow-hidden rounded-xl border border-zinc-800/90 p-2.5 shadow-xl md:flex"
 			style={{ backgroundColor: "#09090b" }}
 		>
 			<div className="flex items-center gap-2">

@@ -747,6 +747,12 @@ export default function Standings() {
 		return list.sort((a, b) => b.points - a.points);
 	}, [constructorSeasonResults, extDrivers, selectedConstructor, year]);
 
+	// Mapa canónico 2026 por ronda desde calendar2026.json (fuente de verdad)
+	const calendar2026ByRound = useMemo(() => {
+		const cal = getCalendarForSeasonSync(2026).filter((c) => !c.isPreSeasonTesting);
+		return new Map(cal.map((c) => [String(c.round), c]));
+	}, []);
+
 	// Carreras restantes aún no disputadas de la temporada activa
 	const upcoming2026Races = useMemo(() => {
 		if (year < 2026) return [];
@@ -1233,6 +1239,10 @@ export default function Standings() {
 												const isDNF = !isFinished;
 												const isWin = pos === "1";
 												const isPodium = pos === "2" || pos === "3";
+												const cal2026 = year === 2026 ? calendar2026ByRound.get(String(race.round)) : undefined;
+												const resolvedRaceName = cal2026?.raceName || race.raceName;
+												const resolvedCircuitId = cal2026?.Circuit?.circuitId || race.Circuit?.circuitId;
+												const resolvedCircuitName = cal2026?.Circuit?.circuitName || race.Circuit?.circuitName || "";
 
 												return (
 													<motion.div
@@ -1257,10 +1267,10 @@ export default function Standings() {
 																R{race.round}
 															</span>
 															<p className="font-bold truncate text-white uppercase">
-																{translateGpName(race.raceName, language, race.Circuit?.circuitId)}
+																{translateGpName(resolvedRaceName, language, resolvedCircuitId)}
 															</p>
 															<span className="text-[10px] text-zinc-400 truncate hidden sm:inline">
-																({race.Circuit?.circuitName || ""})
+																({resolvedCircuitName})
 															</span>
 														</div>
 
@@ -1323,7 +1333,7 @@ export default function Standings() {
 																		R{ur.round}
 																	</span>
 																	<p className="font-semibold truncate text-zinc-400 uppercase">
-																		{translateGpName(ur.raceName)}
+																		{translateGpName(ur.raceName, language, ur.Circuit?.circuitId)}
 																	</p>
 																</div>
 																<span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-zinc-800/80 text-amber-400/90 border border-zinc-700/60 shrink-0">

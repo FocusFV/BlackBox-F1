@@ -276,6 +276,15 @@ export function translateGpName(rawName?: string, lang: F1Lang = "es", circuitId
 	if (cId === "madring") {
 		return GP_TRANSLATIONS_TABLE.spain[lang] || GP_TRANSLATIONS_TABLE.spain.es;
 	}
+	if (cId === "zandvoort") {
+		return GP_TRANSLATIONS_TABLE.zandvoort[lang] || GP_TRANSLATIONS_TABLE.zandvoort.es;
+	}
+	if (cId === "monza") {
+		return GP_TRANSLATIONS_TABLE.monza[lang] || GP_TRANSLATIONS_TABLE.monza.es;
+	}
+	if (cId === "hungaroring") {
+		return GP_TRANSLATIONS_TABLE.hungary[lang] || GP_TRANSLATIONS_TABLE.hungary.es;
+	}
 
 	const rawLower = rawName.toLowerCase().trim();
 	const clean = rawLower

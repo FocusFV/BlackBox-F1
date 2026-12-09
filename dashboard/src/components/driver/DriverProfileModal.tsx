@@ -286,6 +286,11 @@ export default function DriverProfileModal() {
 
 	const totalRaces = seasonResults.length > 0 ? seasonResults.length : 23;
 
+	const calendar2026ByRound = useMemo(() => {
+		const cal = getCalendarForSeasonSync(2026).filter((c) => !c.isPreSeasonTesting);
+		return new Map(cal.map((c) => [String(c.round), c]));
+	}, []);
+
 	// Carreras restantes por disputar de la temporada mostrada
 	const maxCompletedRound = seasonResults.length > 0
 		? Math.max(...seasonResults.map((r: any) => parseInt(r.round, 10) || 0))
@@ -558,7 +563,7 @@ export default function DriverProfileModal() {
 						)}
 					>
 						<Trophy className="w-3.5 h-3.5 text-amber-400" />
-						<span>{language === "en" ? `Season ${ACTIVE_SEASON}` : language === "pt" ? `Temporada ${ACTIVE_SEASON}` : `Trayectoria ${ACTIVE_SEASON}`}</span>
+						<span>{language === "en" ? `Season ${resultsSeason}` : language === "pt" ? `Temporada ${resultsSeason}` : `Trayectoria ${resultsSeason}`}</span>
 					</button>
 				</div>
 
@@ -784,6 +789,10 @@ export default function DriverProfileModal() {
 										const pts = res?.points ? `+${res.points} PTS` : "0 PTS";
 										const isP1 = pos === "1";
 										const isPodium = pos === "2" || pos === "3";
+										const cal2026 = resultsSeason === 2026 ? calendar2026ByRound.get(String(race.round)) : undefined;
+										const resolvedRaceName = cal2026?.raceName || race.raceName;
+										const resolvedCircuitId = cal2026?.Circuit?.circuitId || race.Circuit?.circuitId;
+										const resolvedCircuitName = cal2026?.Circuit?.circuitName || race.Circuit?.circuitName || "";
 
 										return (
 											<div
@@ -802,10 +811,10 @@ export default function DriverProfileModal() {
 														R{race.round}
 													</span>
 													<p className="font-bold text-white uppercase text-[11px] sm:text-xs leading-snug break-words">
-														{translateGpName(race.raceName, language, race.Circuit?.circuitId)}
+														{translateGpName(resolvedRaceName, language, resolvedCircuitId)}
 													</p>
 													<span className="text-[10px] text-zinc-500 truncate hidden sm:inline shrink-0">
-														({race.Circuit?.circuitName || ""})
+														({resolvedCircuitName})
 													</span>
 												</div>
 
