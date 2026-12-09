@@ -9,7 +9,7 @@ const CACHE_HEADERS = {
 };
 
 async function safeJson(url: string): Promise<any[]> {
-	const res = await fetchOpenF1WithRetry(url, 1, 3600);
+	const res = await fetchOpenF1WithRetry(url, 2, 3600);
 	if (!res || !res.ok) return [];
 	try {
 		const json = await res.json();
@@ -18,6 +18,8 @@ async function safeJson(url: string): Promise<any[]> {
 		return [];
 	}
 }
+
+const delayMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function GET(request: Request) {
 	const { searchParams } = new URL(request.url);
@@ -115,21 +117,34 @@ export async function GET(request: Request) {
 	}
 
 	const sk = rawSessionKey;
-	const [sessions, drivers, laps, stints, pits, raceControl, teamRadio, weather] = await Promise.all([
-		safeJson(`https://api.openf1.org/v1/sessions?session_key=${sk}`),
+	// Escalonar consultas a OpenF1 en tandas pequeñas para respetar el límite de 3 req/s y evitar 429/404 fantasma
+	const sessions = await safeJson(`https://api.openf1.org/v1/sessions?session_key=${sk}`);
+	const session = sessions[0] || null;
+	if (!session) {
+		return NextResponse.json(
+			{ error: "Sesión no encontrada o límite temporal de OpenF1 alcanzado" },
+			{ status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "3" } }
+		);
+	}
+
+	await delayMs(350);
+	const [drivers, laps] = await Promise.all([
 		safeJson(`https://api.openf1.org/v1/drivers?session_key=${sk}`),
 		safeJson(`https://api.openf1.org/v1/laps?session_key=${sk}`),
+	]);
+
+	await delayMs(350);
+	const [stints, pits] = await Promise.all([
 		safeJson(`https://api.openf1.org/v1/stints?session_key=${sk}`),
 		safeJson(`https://api.openf1.org/v1/pit?session_key=${sk}`),
+	]);
+
+	await delayMs(350);
+	const [raceControl, teamRadio, weather] = await Promise.all([
 		safeJson(`https://api.openf1.org/v1/race_control?session_key=${sk}`),
 		safeJson(`https://api.openf1.org/v1/team_radio?session_key=${sk}`),
 		safeJson(`https://api.openf1.org/v1/weather?session_key=${sk}`),
 	]);
-
-	const session = sessions[0] || null;
-	if (!session) {
-		return NextResponse.json({ error: "Sesión no encontrada en OpenF1" }, { status: 404 });
-	}
 
 	// Compactar payloads para transferencia rápida y mínimo consumo de RAM
 	const compactDrivers = drivers.map((d: any) => ({
